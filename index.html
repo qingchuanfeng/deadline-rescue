@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadline Rescue — paste a syllabus, get a plan</title>
+<meta name="description" content="Turn messy course syllabi and assignment notices into a sorted deadline list, a daily work plan, and a calendar file.">
+<style>
+  :root{--bg:#0d1020;--panel:#161b36;--panel2:#1d2450;--text:#f4f5ff;--muted:#aab1e6;
+    --accent:#ffb86b;--accent2:#7c8cff;--good:#43d9a3;--bad:#ff6b7a;--line:#2c3370;--radius:18px}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);
+    background:radial-gradient(900px 500px at 12% -10%,#2a2f6b 0,transparent 60%),
+    radial-gradient(800px 500px at 95% 0,#5b3a1e 0,transparent 55%),var(--bg)}
+  header{max-width:1180px;margin:0 auto;padding:34px 20px 8px}
+  .badge{display:inline-block;padding:5px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.02;margin:14px 0 10px;letter-spacing:-.02em}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);max-width:780px;font-size:17px;line-height:1.55}
+  main{max-width:1180px;margin:0 auto;padding:18px 20px 46px;display:grid;grid-template-columns:1fr 1.35fr;gap:18px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--radius);padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  .card h2{margin:0 0 6px;font-size:20px}
+  .hint{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 14px}
+  textarea{width:100%;min-height:300px;resize:vertical;line-height:1.55;background:#10142f;
+    border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:15px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  button{appearance:none;border:1px solid var(--line);background:#252c63;color:var(--text);
+    padding:10px 16px;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600}
+  button:hover{filter:brightness(1.15)}
+  button.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));border:none;color:#14142b}
+  button.ghost{background:transparent}
+  select{background:#10142f;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:9px 11px;font-size:15px}
+  label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 16px}
+  .stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+  .stat b{font-size:24px;display:block}.stat span{color:var(--muted);font-size:12px}
+  .task{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;background:rgba(255,255,255,.02)}
+  .task.overdue{border-color:var(--bad)} .task.soon{border-color:var(--accent)}
+  .task.done{opacity:.55} .task.done .title{text-decoration:line-through}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;letter-spacing:.04em}
+  .pill{padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .pill.hot{color:var(--bad);border-color:var(--bad)} .pill.warm{color:var(--accent);border-color:var(--accent)}
+  .pill.ok{color:var(--good);border-color:var(--good)}
+  .title{font-size:18px;font-weight:650;margin:7px 0 5px;line-height:1.4}
+  .steps{color:var(--muted);font-size:14px;line-height:1.65;margin:0;padding-left:18px}
+  .empty{color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:26px;text-align:center;line-height:1.6}
+  footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--muted);font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <span class="badge">Tech for Student Life · runs 100% in your browser</span>
+  <h1>Deadline <span class="grad">Rescue</span></h1>
+  <p class="sub">Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher.
+  Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps,
+  and exports a calendar file. Nothing is uploaded — your courses stay on your device.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1 · Paste anything with dates</h2>
+    <p class="hint">Works with English and Chinese notices: “Essay due Jan 12”, “1月15日交实验报告”,
+    “2027-01-20 final exam”, “next Friday quiz”. One task per line works best.</p>
+    <textarea id="input" aria-label="Syllabus text"></textarea>
+    <div class="row">
+      <button class="primary" id="parseBtn">Rescue my deadlines</button>
+      <button class="ghost" id="sampleBtn">Load sample</button>
+      <label>Hours I can study per day
+        <select id="hours"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+      </label>
+    </div>
+  </section>
+  <section class="card">
+    <h2>2 · Your sorted plan</h2>
+    <p class="hint">Most urgent first. Check a task off when it is done; export the rest to your calendar.</p>
+    <div class="stats">
+      <div class="stat"><b id="statTotal">0</b><span>deadlines found</span></div>
+      <div class="stat"><b id="statWeek">0</b><span>due within 7 days</span></div>
+      <div class="stat"><b id="statLoad">—</b><span>est. hours / day needed</span></div>
+    </div>
+    <div id="tasks"></div>
+    <div class="row">
+      <button class="primary" id="icsBtn">Export calendar (.ics)</button>
+      <button class="ghost" id="copyBtn">Copy plan as text</button>
+      <button class="ghost" id="clearBtn">Clear done</button>
+    </div>
+  </section>
+</main>
+<footer>Deadline Rescue parses dates locally with hand-written rules for English and Chinese course
+notices — no account, no server, no tracking. Always double-check a date against your teacher's
+original notice before you rely on it.</footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SAMPLE = [
+  "History essay draft due Jan 9, 2027 - 1500 words",
+  "1月12日交数学作业第三章习题",
+  "Physics lab report due 2027-01-15",
+  "英语口语考试 1月18日上午",
+  "Group project presentation on January 21, 2027",
+  "Final exam: 2027年1月25日 高等数学",
+  "Reading quiz next Friday",
+  "Programming assignment 4 due in 5 days"
+].join("\n");
+let tasks = load("dr-tasks", []);
+
+function load(k,f){ try{ return JSON.parse(localStorage.getItem(k)) ?? f; }catch{ return f; } }
+function save(){ localStorage.setItem("dr-tasks", JSON.stringify(tasks)); }
+function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+
+const MONTHS = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11,
+  january:0,february:1,march:2,april:3,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
+const WEEKDAYS = {sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,
+  "周日":0,"周天":0,"周一":1,"周二":2,"周三":3,"周四":4,"周五":5,"周六":6};
+
+function parseDate(line, today){
+  let m;
+  // 2027-01-15 / 2027/1/15 / 2027年1月15日
+  if(m = line.match(/(20\d{2})\s*[-/年]\s*(\d{1,2})\s*[-/月]\s*(\d{1,2})/))
+    return new Date(+m[1], +m[2]-1, +m[3]);
+  // Jan 12, 2027 / January 12
+  if(m = line.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(20\d{2}))?/i)){
+    const y = m[3] ? +m[3] : (new Date(today.getFullYear(), MONTHS[m[1].toLowerCase()], +m[2]) < addDays(today,-30)
+      ? today.getFullYear()+1 : today.getFullYear());
+    return new Date(y, MONTHS[m[1].toLowerCase()], +m[2]);
+  }
+  // 12 Jan 2027
+  if(m = line.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?(?:\s+(20\d{2}))?/i))
+    return new Date(m[3] ? +m[3] : today.getFullYear(), MONTHS[m[2].toLowerCase()], +m[1]);
+  // 1月15日
+  if(m = line.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]/)){
+    let d = new Date(today.getFullYear(), +m[1]-1, +m[2]);
+    if(d < addDays(today,-30)) d = new Date(today.getFullYear()+1, +m[1]-1, +m[2]);
+    return d;
+  }
+  // in 5 days / 5天后 / 明天 / 后天 / today / tomorrow
+  if(m = line.match(/in\s+(\d{1,3})\s+days?/i)) return addDays(today, +m[1]);
+  if(m = line.match(/(\d{1,3})\s*天后/)) return addDays(today, +m[1]);
+  if(/tomorrow|明天/.test(line)) return addDays(today,1);
+  if(/后天/.test(line)) return addDays(today,2);
+  if(/\btoday\b|今天/.test(line)) return today;
+  // next Friday / 下周五 / 周五
+  const lower = line.toLowerCase();
+  for(const [name, dow] of Object.entries(WEEKDAYS)){
+    if(lower.includes(name)){
+      let diff = (dow - today.getDay() + 7) % 7;
+      if(/next|下/.test(lower) && diff === 0) diff = 7;
+      if(/next|下/.test(lower) && diff < 7 && !lower.includes("this")) diff += 0; // coming occurrence
+      return addDays(today, diff === 0 ? 7 : diff);
+    }
+  }
+  return null;
+}
+function estimateHours(title){
+  const t = title.toLowerCase();
+  if(/exam|考试|期末|final/.test(t)) return 6;
+  if(/essay|paper|论文|报告|report|project|项目|presentation|演示/.test(t)) return 4;
+  if(/lab|实验|assignment|作业|homework/.test(t)) return 2.5;
+  if(/quiz|测验|reading|阅读/.test(t)) return 1;
+  return 2;
+}
+function stepsFor(task, daysLeft){
+  const h = task.hours;
+  if(daysLeft < 0) return ["Email the teacher now — ask about late submission", "Finish the minimum submittable version today"];
+  if(daysLeft === 0) return [`Block ${h}h today, phone away`, "Submit an hour early, then screenshot the confirmation"];
+  const perDay = Math.max(0.5, Math.round(h / Math.max(1,daysLeft) * 2) / 2);
+  return [
+    `Today: outline + gather materials (${perDay}h)`,
+    `Then ${perDay}h/day until the day before`,
+    "Last day: review only, submit early"
+  ];
+}
+function parse(){
+  const today = startOfDay(new Date());
+  const out = [];
+  for(const raw of $("input").value.split(/\r?\n/)){
+    const line = raw.trim();
+    if(line.length < 3) continue;
+    const date = parseDate(line, today);
+    if(!date) continue;
+    out.push({title: line, date: startOfDay(date).toISOString(), hours: estimateHours(line), done:false});
+  }
+  out.sort((a,b)=> new Date(a.date)-new Date(b.date));
+  tasks = out; save(); render();
+}
+function fmt(d){ return d.toLocaleDateString(undefined,{month:"short",day:"numeric",weekday:"short"}); }
+function render(){
+  const today = startOfDay(new Date());
+  const box = $("tasks"); box.innerHTML = "";
+  const open = tasks.filter(t=>!t.done);
+  $("statTotal").textContent = tasks.length;
+  $("statWeek").textContent = open.filter(t=> (new Date(t.date)-today)/864e5 <= 7).length;
+  const horizon = open.length ? Math.max(1,(new Date(open[open.length-1].date)-today)/864e5) : 0;
+  const totalH = open.reduce((s,t)=>s+t.hours,0);
+  $("statLoad").textContent = open.length ? (totalH/horizon).toFixed(1) : "—";
+  if(!tasks.length){
+    box.innerHTML = `<div class="empty">No deadlines yet.<br>Paste a syllabus on the left and hit “Rescue my deadlines”.</div>`;
+    return;
+  }
+  tasks.forEach((t,i)=>{
+    const d = new Date(t.date);
+    const days = Math.round((d-today)/864e5);
+    const div = document.createElement("div");
+    div.className = "task" + (t.done?" done":days<0?" overdue":days<=2?" soon":"");
+    const pill = t.done ? `<span class="pill ok">done ✓</span>`
+      : days<0 ? `<span class="pill hot">${-days}d overdue</span>`
+      : days===0 ? `<span class="pill hot">due today</span>`
+      : days<=2 ? `<span class="pill warm">in ${days}d</span>`
+      : `<span class="pill">in ${days}d</span>`;
+    div.innerHTML = `<div class="meta">${pill}<span class="pill">${fmt(d)}</span>
+      <span class="pill">~${t.hours}h</span></div>
+      <div class="title"></div>
+      <ul class="steps">${stepsFor(t,days).map(s=>`<li>${s}</li>`).join("")}</ul>
+      <div class="row"><button class="ghost">${t.done?"Reopen":"Mark done ✓"}</button></div>`;
+    div.querySelector(".title").textContent = t.title;
+    div.querySelector("button").onclick = ()=>{ tasks[i].done=!tasks[i].done; save(); render(); };
+    box.appendChild(div);
+  });
+}
+function icsDate(d){ return d.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z"; }
+$("parseBtn").onclick = parse;
+$("sampleBtn").onclick = ()=>{ $("input").value = SAMPLE; parse(); };
+$("hours").onchange = render;
+$("clearBtn").onclick = ()=>{ tasks = tasks.filter(t=>!t.done); save(); render(); };
+$("copyBtn").onclick = async ()=>{
+  const text = tasks.filter(t=>!t.done).map(t=>
+    `${fmt(new Date(t.date))} — ${t.title} (~${t.hours}h)`).join("\n");
+  try{ await navigator.clipboard.writeText(text); $("copyBtn").textContent="Copied ✓"; }
+  catch{ $("copyBtn").textContent="Copy failed — select manually"; }
+  setTimeout(()=>$("copyBtn").textContent="Copy plan as text",1800);
+};
+$("icsBtn").onclick = ()=>{
+  const events = tasks.filter(t=>!t.done).map((t,i)=>{
+    const start = new Date(t.date); start.setHours(9,0,0,0);
+    const end = new Date(start.getTime()+t.hours*36e5);
+    return ["BEGIN:VEVENT",`UID:deadline-rescue-${i}-${start.getTime()}@local`,
+      `DTSTAMP:${icsDate(new Date())}`,`DTSTART:${icsDate(start)}`,`DTEND:${icsDate(end)}`,
+      `SUMMARY:${t.title.replace(/[\n,;]/g," ")}`,"END:VEVENT"].join("\r\n");
+  });
+  const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Deadline Rescue//EN",
+    ...events,"END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));
+  a.download = "deadline-rescue.ics"; a.click(); URL.revokeObjectURL(a.href);
+};
+if(!tasks.length){ $("input").value = SAMPLE; parse(); } else render();
+</script>
+</body>
+</html>
