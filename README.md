@@ -16,7 +16,14 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
   shows how many deadlines land within 7 days and the estimated study
   hours per day needed to clear them.
 - **Workload estimates** — exams, papers, labs, and quizzes get different
-  hour estimates, and each task is broken into a per-day plan.
+  hour estimates, and each task is broken into per-day steps.
+- **Daily plan allocator** — tell it how many hours you can study per day
+  and it paces every open task across the coming days, most urgent first,
+  never scheduling past a deadline. If the work cannot fit at your pace,
+  it says exactly how many hours are short instead of hiding the overload.
+- **Weekday semantics** — `周五` (coming Friday), `本周五` (this week's
+  Friday) and `下周五` (next week's Friday) resolve to three different
+  dates, and impossible dates like Feb 30 are rejected, not rolled over.
 - **Calendar export** — one click downloads an `.ics` file for Google
   Calendar, Apple Calendar, or Outlook.
 - **Copyable plan** — copy the sorted list as plain text to share or paste
@@ -26,6 +33,8 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
 ## Run it
 
 Open `index.html` in any modern browser. No build step, no dependencies.
+
+Parser and allocator tests: `node tests/deadline-rescue.test.mjs`
 
 ## How it was built
 

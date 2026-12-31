@@ -46,6 +46,14 @@
   .title{font-size:18px;font-weight:650;margin:7px 0 5px;line-height:1.4}
   .steps{color:var(--muted);font-size:14px;line-height:1.65;margin:0;padding-left:18px}
   .empty{color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:26px;text-align:center;line-height:1.6}
+  .plan{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:rgba(255,255,255,.02)}
+  .plan h3{margin:0 0 8px;font-size:16px}
+  .plan .warn{color:var(--accent);font-size:14px;line-height:1.55;margin:0 0 10px}
+  .plan .ok-note{color:var(--good);font-size:14px;line-height:1.55;margin:0 0 10px}
+  .day{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.55}
+  .day:first-of-type{border-top:none}
+  .day .when{flex:0 0 92px;font-weight:700}
+  .day .what{color:var(--muted)} .day .what b{color:var(--text);font-weight:600}
   footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--muted);font-size:13px;line-height:1.6}
 </style>
 </head>
@@ -79,6 +87,7 @@
       <div class="stat"><b id="statWeek">0</b><span>due within 7 days</span></div>
       <div class="stat"><b id="statLoad">—</b><span>est. hours / day needed</span></div>
     </div>
+    <div id="dailyPlan"></div>
     <div id="tasks"></div>
     <div class="row">
       <button class="primary" id="icsBtn">Export calendar (.ics)</button>
@@ -113,26 +122,37 @@ function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; 
 const MONTHS = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11,
   january:0,february:1,march:2,april:3,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
 const WEEKDAYS = {sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,
+  "星期日":0,"星期天":0,"星期一":1,"星期二":2,"星期三":3,"星期四":4,"星期五":5,"星期六":6,
+  "礼拜日":0,"礼拜天":0,"礼拜一":1,"礼拜二":2,"礼拜三":3,"礼拜四":4,"礼拜五":5,"礼拜六":6,
   "周日":0,"周天":0,"周一":1,"周二":2,"周三":3,"周四":4,"周五":5,"周六":6};
+
+// Reject impossible dates (Feb 30, month 13) instead of letting Date roll over.
+function validDate(y, monthIndex, day){
+  const d = new Date(y, monthIndex, day);
+  return (d.getFullYear()===y && d.getMonth()===monthIndex && d.getDate()===day) ? d : null;
+}
 
 function parseDate(line, today){
   let m;
   // 2027-01-15 / 2027/1/15 / 2027年1月15日
   if(m = line.match(/(20\d{2})\s*[-/年]\s*(\d{1,2})\s*[-/月]\s*(\d{1,2})/))
-    return new Date(+m[1], +m[2]-1, +m[3]);
+    return validDate(+m[1], +m[2]-1, +m[3]);
   // Jan 12, 2027 / January 12
   if(m = line.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(20\d{2}))?/i)){
-    const y = m[3] ? +m[3] : (new Date(today.getFullYear(), MONTHS[m[1].toLowerCase()], +m[2]) < addDays(today,-30)
+    const month = MONTHS[m[1].toLowerCase()];
+    if(!validDate(today.getFullYear(), month, +m[2])) return null;
+    const y = m[3] ? +m[3] : (new Date(today.getFullYear(), month, +m[2]) < addDays(today,-30)
       ? today.getFullYear()+1 : today.getFullYear());
-    return new Date(y, MONTHS[m[1].toLowerCase()], +m[2]);
+    return validDate(y, month, +m[2]);
   }
   // 12 Jan 2027
   if(m = line.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?(?:\s+(20\d{2}))?/i))
-    return new Date(m[3] ? +m[3] : today.getFullYear(), MONTHS[m[2].toLowerCase()], +m[1]);
+    return validDate(m[3] ? +m[3] : today.getFullYear(), MONTHS[m[2].toLowerCase()], +m[1]);
   // 1月15日
   if(m = line.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]/)){
-    let d = new Date(today.getFullYear(), +m[1]-1, +m[2]);
-    if(d < addDays(today,-30)) d = new Date(today.getFullYear()+1, +m[1]-1, +m[2]);
+    let d = validDate(today.getFullYear(), +m[1]-1, +m[2]);
+    if(!d) return null;
+    if(d < addDays(today,-30)) d = validDate(today.getFullYear()+1, +m[1]-1, +m[2]);
     return d;
   }
   // in 5 days / 5天后 / 明天 / 后天 / today / tomorrow
@@ -141,15 +161,24 @@ function parseDate(line, today){
   if(/tomorrow|明天/.test(line)) return addDays(today,1);
   if(/后天/.test(line)) return addDays(today,2);
   if(/\btoday\b|今天/.test(line)) return today;
-  // next Friday / 下周五 / 周五
+  // Weekday phrases. Semantics matter:
+  //   周五 / Friday        -> the coming occurrence (today counts)
+  //   本周五 / this Friday -> this calendar week's day (may already be past)
+  //   下周五 / next week's Friday -> next calendar week's day, always 7 days
+  //     after this week's, even when that weekday is still ahead this week
+  //   next Friday          -> coming occurrence, but +7 when today is Friday
   const lower = line.toLowerCase();
   for(const [name, dow] of Object.entries(WEEKDAYS)){
-    if(lower.includes(name)){
-      let diff = (dow - today.getDay() + 7) % 7;
-      if(/next|下/.test(lower) && diff === 0) diff = 7;
-      if(/next|下/.test(lower) && diff < 7 && !lower.includes("this")) diff += 0; // coming occurrence
-      return addDays(today, diff === 0 ? 7 : diff);
-    }
+    if(!lower.includes(name)) continue;
+    const thisWeekOffset = dow - today.getDay();        // -6..6
+    const comingOffset = (thisWeekOffset + 7) % 7;      // 0..6
+    if(/下个?\s*(?:周|星期|礼拜)|next\s+week/.test(lower))
+      return addDays(today, thisWeekOffset + 7);
+    if(/本\s*(?:周|星期|礼拜)|这\s*(?:周|星期|礼拜)|\bthis\b/.test(lower))
+      return addDays(today, thisWeekOffset);
+    if(/\bnext\b/.test(lower))
+      return addDays(today, comingOffset === 0 ? 7 : comingOffset);
+    return addDays(today, comingOffset);
   }
   return null;
 }
@@ -172,20 +201,113 @@ function stepsFor(task, daysLeft){
     "Last day: review only, submit early"
   ];
 }
+// Allocate open tasks across the coming days within the student's daily
+// capacity. Pace-based: each task asks for remainingHours / daysLeft today
+// (rounded up to half hours), most urgent first; leftover capacity tops up
+// anything due today or tomorrow. Hours that cannot fit before their
+// deadline are reported as a shortfall instead of silently overflowing.
+function buildDailyPlan(taskList, capacity, today, horizonDays = 14){
+  const open = taskList.filter(t=>!t.done)
+    .map(t=>({title:t.title, due:startOfDay(new Date(t.date)), remaining:t.hours}))
+    .sort((a,b)=>a.due-b.due);
+  const days = [];
+  for(let offset=0; offset<horizonDays; offset++){
+    const day = addDays(today, offset);
+    let capacityLeft = capacity;
+    const entries = [];
+    const allocate = (task, wanted)=>{
+      const hours = Math.min(task.remaining, wanted, capacityLeft);
+      if(hours <= 0) return;
+      task.remaining -= hours; capacityLeft -= hours;
+      const existing = entries.find(e=>e.title===task.title);
+      if(existing) existing.hours += hours;
+      else entries.push({title:task.title, hours, due:task.due});
+    };
+    for(const task of open){
+      if(task.remaining <= 0 || capacityLeft <= 0) continue;
+      // Never schedule after the deadline (already-overdue tasks are the
+      // exception: they get rescue time starting today). Leftover hours
+      // surface as a shortfall below instead of a fake late plan.
+      if(day > task.due && task.due >= today) continue;
+      const daysLeft = Math.max(1, Math.round((task.due-day)/864e5) + 1);
+      allocate(task, Math.ceil(task.remaining/daysLeft*2)/2);
+    }
+    // Urgent top-up: spare capacity goes to tasks due today/tomorrow first.
+    for(const task of open){
+      if(task.remaining <= 0 || capacityLeft <= 0) continue;
+      if(day > task.due && task.due >= today) continue;
+      if(Math.round((task.due-day)/864e5) <= 1) allocate(task, task.remaining);
+    }
+    if(entries.length)
+      days.push({date:day, entries, total:entries.reduce((s,e)=>s+e.hours,0)});
+    if(open.every(t=>t.remaining<=0)) break;
+  }
+  const horizonEnd = addDays(today, horizonDays-1);
+  const unscheduled = open
+    .filter(t=>t.remaining>0 && t.due<=horizonEnd)
+    .map(t=>({title:t.title, hours:t.remaining, due:t.due}));
+  return {days, unscheduled,
+    shortfall: unscheduled.reduce((s,t)=>s+t.hours,0)};
+}
 function parse(){
   const today = startOfDay(new Date());
+  const previous = new Map(tasks.map(t=>[t.title.toLowerCase()+"|"+t.date, t.done]));
+  const seen = new Set();
   const out = [];
   for(const raw of $("input").value.split(/\r?\n/)){
     const line = raw.trim();
     if(line.length < 3) continue;
     const date = parseDate(line, today);
     if(!date) continue;
-    out.push({title: line, date: startOfDay(date).toISOString(), hours: estimateHours(line), done:false});
+    const iso = startOfDay(date).toISOString();
+    const key = line.toLowerCase()+"|"+iso;
+    if(seen.has(key)) continue;               // same notice pasted twice
+    seen.add(key);
+    out.push({title: line, date: iso, hours: estimateHours(line),
+      done: previous.get(key) ?? false});      // keep check-offs on re-parse
   }
   out.sort((a,b)=> new Date(a.date)-new Date(b.date));
   tasks = out; save(); render();
 }
 function fmt(d){ return d.toLocaleDateString(undefined,{month:"short",day:"numeric",weekday:"short"}); }
+function renderDailyPlan(today){
+  const box = $("dailyPlan"); box.innerHTML = "";
+  const open = tasks.filter(t=>!t.done);
+  if(!open.length) return;
+  const capacity = Number($("hours").value) || 2;
+  const plan = buildDailyPlan(tasks, capacity, today);
+  const wrap = document.createElement("div"); wrap.className = "plan";
+  const heading = document.createElement("h3");
+  heading.textContent = `Your next days at ${capacity}h/day`;
+  wrap.appendChild(heading);
+  const note = document.createElement("p");
+  if(plan.shortfall > 0){
+    note.className = "warn";
+    note.textContent = `⚠ At ${capacity}h/day, ${plan.shortfall}h of work will not fit ` +
+      `before its deadline. Add study hours above, or start the flagged tasks today.`;
+  }else{
+    note.className = "ok-note";
+    note.textContent = `✓ Everything fits at ${capacity}h/day if you follow the pace below.`;
+  }
+  wrap.appendChild(note);
+  for(const day of plan.days.slice(0,7)){
+    const row = document.createElement("div"); row.className = "day";
+    const when = document.createElement("span"); when.className = "when";
+    when.textContent = fmt(day.date);
+    const what = document.createElement("span"); what.className = "what";
+    day.entries.forEach((entry,i)=>{
+      if(i) what.appendChild(document.createTextNode(" · "));
+      const b = document.createElement("b"); b.textContent = entry.title;
+      what.appendChild(b);
+      what.appendChild(document.createTextNode(` — ${entry.hours}h`));
+    });
+    const total = document.createElement("span"); total.className = "pill";
+    total.textContent = `${day.total}h`;
+    row.append(when, what, total);
+    wrap.appendChild(row);
+  }
+  box.appendChild(wrap);
+}
 function render(){
   const today = startOfDay(new Date());
   const box = $("tasks"); box.innerHTML = "";
@@ -195,6 +317,7 @@ function render(){
   const horizon = open.length ? Math.max(1,(new Date(open[open.length-1].date)-today)/864e5) : 0;
   const totalH = open.reduce((s,t)=>s+t.hours,0);
   $("statLoad").textContent = open.length ? (totalH/horizon).toFixed(1) : "—";
+  renderDailyPlan(today);
   if(!tasks.length){
     box.innerHTML = `<div class="empty">No deadlines yet.<br>Paste a syllabus on the left and hit “Rescue my deadlines”.</div>`;
     return;
