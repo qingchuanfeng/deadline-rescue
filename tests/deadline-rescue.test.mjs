@@ -30,9 +30,9 @@ const context = vm.createContext({
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 vm.runInContext(
-  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours };",
+  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, parse, getTasks: () => tasks };",
   context);
-const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours } = context.__dr;
+const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, parse, getTasks } = context.__dr;
 
 const iso = d => d && `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const thu = new Date(2026, 11, 31); // Thursday 2026-12-31
@@ -94,5 +94,19 @@ const overloaded = buildDailyPlan([
 ], 2, thu);
 assert.equal(overloaded.shortfall, 6);
 assert.equal(overloaded.unscheduled[0].title, "huge project");
+
+// Hand-tuned estimates: half-hour steps, clamped, kept across re-parse.
+const tuned = { hours: 2 };
+assert.equal(adjustHours(tuned, 0.5), 2.5);
+assert.equal(adjustHours(tuned, -5), 0.5);          // floor
+assert.equal(adjustHours({ hours: 39.8 }, 0.5), 40); // ceiling + rounding
+document.getElementById("input").value =
+  "Essay due Jan 12, 2027\n1月15日交实验报告";
+parse();
+assert.equal(getTasks().length, 2);
+getTasks()[0].hours = 7.5; getTasks()[0].done = true;
+parse();                                            // same text again
+assert.equal(getTasks()[0].hours, 7.5, "tuned hours survive re-parse");
+assert.equal(getTasks()[0].done, true, "check-off survives re-parse");
 
 console.log("All Deadline Rescue tests passed.");
