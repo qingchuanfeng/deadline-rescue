@@ -30,9 +30,9 @@ const context = vm.createContext({
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 vm.runInContext(
-  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, parse, getTasks: () => tasks };",
+  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, getTasks: () => tasks, getUndated: () => undatedLines };",
   context);
-const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, parse, getTasks } = context.__dr;
+const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, getTasks, getUndated } = context.__dr;
 
 const iso = d => d && `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const thu = new Date(2026, 11, 31); // Thursday 2026-12-31
@@ -108,5 +108,25 @@ getTasks()[0].hours = 7.5; getTasks()[0].done = true;
 parse();                                            // same text again
 assert.equal(getTasks()[0].hours, 7.5, "tuned hours survive re-parse");
 assert.equal(getTasks()[0].done, true, "check-off survives re-parse");
+
+// Weekly notices expand to the next 4 occurrences, time kept.
+assert.deepEqual([...expandLineDates("每周五晚上11点59分交实验周报", thu).map(localISO)],
+  ["2027-01-01T23:59","2027-01-08T23:59","2027-01-15T23:59","2027-01-22T23:59"]);
+assert.deepEqual([...expandLineDates("lab report every Friday", thu).map(iso)],
+  ["2027-1-1","2027-1-8","2027-1-15","2027-1-22"]);
+assert.equal(expandLineDates("weekly meeting Jan 12, 2027", thu).length, 1,
+  "explicit date wins over weekly expansion");
+assert.equal(expandLineDates("Essay due Jan 12, 2027", thu).length, 1);
+assert.deepEqual([...expandLineDates("no date here", thu)], []);
+
+// Lines with no readable date are flagged, not silently dropped.
+document.getElementById("input").value =
+  "Essay due Jan 12, 2027\nBring your textbook to class\n每周一交周记";
+parse();
+assert.equal(getTasks().length, 5);            // 1 essay + 4 Mondays
+assert.deepEqual([...getUndated()], ["Bring your textbook to class"]);
+document.getElementById("input").value = "Essay due Jan 12, 2027";
+parse();
+assert.deepEqual([...getUndated()], [], "flag clears once every line parses");
 
 console.log("All Deadline Rescue tests passed.");
