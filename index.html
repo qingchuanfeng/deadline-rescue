@@ -213,9 +213,11 @@ function render(){
       <span class="pill">~${t.hours}h</span></div>
       <div class="title"></div>
       <ul class="steps">${stepsFor(t,days).map(s=>`<li>${s}</li>`).join("")}</ul>
-      <div class="row"><button class="ghost">${t.done?"Reopen":"Mark done ✓"}</button></div>`;
+      <div class="row"><button class="ghost done-btn">${t.done?"Reopen":"Mark done ✓"}</button>
+      <button class="ghost del-btn">Delete</button></div>`;
     div.querySelector(".title").textContent = t.title;
-    div.querySelector("button").onclick = ()=>{ tasks[i].done=!tasks[i].done; save(); render(); };
+    div.querySelector(".done-btn").onclick = ()=>{ tasks[i].done=!tasks[i].done; save(); render(); };
+    div.querySelector(".del-btn").onclick = ()=>{ tasks.splice(i,1); save(); render(); };
     box.appendChild(div);
   });
 }
