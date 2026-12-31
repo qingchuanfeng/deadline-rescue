@@ -30,9 +30,9 @@ const context = vm.createContext({
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 vm.runInContext(
-  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, getTasks: () => tasks, getUndated: () => undatedLines };",
+  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, STRINGS, SAMPLES, getLang: () => lang, getTasks: () => tasks, getUndated: () => undatedLines };",
   context);
-const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, getTasks, getUndated } = context.__dr;
+const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, STRINGS, SAMPLES, getLang, getTasks, getUndated } = context.__dr;
 
 const iso = d => d && `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const thu = new Date(2026, 11, 31); // Thursday 2026-12-31
@@ -137,5 +137,22 @@ assert.deepEqual([...getUndated()], ["Bring your textbook to class"]);
 document.getElementById("input").value = "Essay due Jan 12, 2027";
 parse();
 assert.deepEqual([...getUndated()], [], "flag clears once every line parses");
+
+// Bilingual UI: default English, each mode one pure language. The English
+// dictionary and sample must contain zero CJK characters; the Chinese
+// sample must parse fully (parser rules unchanged in both modes).
+assert.equal(getLang(), "en", "default language is English");
+const flatten = v => typeof v === "function" ? flatten(v(2, 3)) :
+  Array.isArray(v) ? v.join(" ") : String(v);
+const enVisible = SAMPLES.en + " " + Object.values(STRINGS.en).map(flatten).join(" ");
+assert.equal((enVisible.match(/[\u4e00-\u9fff]/g) || []).length, 0,
+  "English mode shows zero Chinese characters");
+assert.ok(/[\u4e00-\u9fff]/.test(STRINGS.zh.parseBtn), "Chinese strings present");
+document.getElementById("input").value = SAMPLES.zh;
+parse();
+assert.deepEqual([...getUndated()], [], "Chinese sample fully parses");
+document.getElementById("input").value = SAMPLES.en;
+parse();
+assert.deepEqual([...getUndated()], [], "English sample fully parses");
 
 console.log("All Deadline Rescue tests passed.");
