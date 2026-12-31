@@ -138,6 +138,27 @@ document.getElementById("input").value = "Essay due Jan 12, 2027";
 parse();
 assert.deepEqual([...getUndated()], [], "flag clears once every line parses");
 
+// Relative weeks and month-end phrasing, both languages. Bare
+// "next week" names no exact day, so it stays unread (flagged), never guessed.
+assert.equal(iso(parseDate("Project due in 2 weeks", thu)), "2027-1-14");
+assert.equal(iso(parseDate("Project due 3 weeks from now", thu)), "2027-1-21");
+assert.equal(iso(parseDate("Draft due a week from today", thu)), "2027-1-7");
+assert.equal(iso(parseDate("两周后交项目报告", thu)), "2027-1-14");
+assert.equal(iso(parseDate("一周后交作业", thu)), "2027-1-7");
+assert.equal(iso(parseDate("3个星期后考试", thu)), "2027-1-21");
+assert.equal(iso(parseDate("Submit by end of January", thu)), "2027-1-31");
+assert.equal(iso(parseDate("Submit by end of February 2028", thu)), "2028-2-29"); // leap year
+assert.equal(iso(parseDate("1月底交报告", thu)), "2027-1-31");
+assert.equal(iso(parseDate("月底前交周报", thu)), "2026-12-31");
+assert.equal(iso(parseDate("下月底交总结", thu)), "2027-1-31");
+assert.equal(iso(parseDate("Report due end of next month", thu)), "2027-1-31");
+assert.equal(parseDate("Homework due next week", thu), null);
+assert.equal(parseDate("13月底交报告", thu), null);
+// Named times: noon/midnight, and Chinese 半夜12点 = 00:00.
+assert.equal(hm(parseDate("Essay due Jan 12, 2027 at noon", thu)), "12:00");
+assert.equal(hm(parseDate("Essay due Jan 12, 2027 by midnight", thu)), "0:00");
+assert.equal(hm(parseDate("明天半夜12点截止", thu)), "0:00");
+
 // Bilingual UI: default English, each mode one pure language. The English
 // dictionary and sample must contain zero CJK characters; the Chinese
 // sample must parse fully (parser rules unchanged in both modes).
