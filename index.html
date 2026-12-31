@@ -81,7 +81,8 @@
   </section>
   <section class="card">
     <h2>2 · Your sorted plan</h2>
-    <p class="hint">Most urgent first. Check a task off when it is done; export the rest to your calendar.</p>
+    <p class="hint">Most urgent first. Check a task off when it is done, nudge its hour estimate
+    with −0.5h / +0.5h if our guess is off, and export the rest to your calendar.</p>
     <div class="stats">
       <div class="stat"><b id="statTotal">0</b><span>deadlines found</span></div>
       <div class="stat"><b id="statWeek">0</b><span>due within 7 days</span></div>
@@ -115,7 +116,14 @@ const SAMPLE = [
 let tasks = load("dr-tasks", []);
 
 function load(k,f){ try{ return JSON.parse(localStorage.getItem(k)) ?? f; }catch{ return f; } }
-function save(){ localStorage.setItem("dr-tasks", JSON.stringify(tasks)); }
+function save(){
+  localStorage.setItem("dr-tasks", JSON.stringify(tasks));
+  // Persist the pasted text and daily capacity too: after a reload the
+  // input box must not come back empty, or one stray click on "Rescue"
+  // would wipe the restored task list.
+  localStorage.setItem("dr-input", JSON.stringify($("input").value));
+  localStorage.setItem("dr-hours", JSON.stringify($("hours").value));
+}
 function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 
@@ -228,6 +236,13 @@ function estimateHours(title){
   if(/quiz|测验|reading|阅读/.test(t)) return 1;
   return 2;
 }
+// The student knows their own pace better than the heuristic: let them
+// nudge a task's estimate in half-hour steps (0.5h floor, 40h ceiling).
+// The daily allocator and stats read task.hours, so they follow at once.
+function adjustHours(task, delta){
+  task.hours = Math.min(40, Math.max(0.5, Math.round((task.hours + delta) * 2) / 2));
+  return task.hours;
+}
 function stepsFor(task, daysLeft){
   const h = task.hours;
   if(daysLeft < 0) return ["Email the teacher now — ask about late submission", "Finish the minimum submittable version today"];
@@ -289,7 +304,8 @@ function buildDailyPlan(taskList, capacity, today, horizonDays = 14){
 }
 function parse(){
   const today = startOfDay(new Date());
-  const previous = new Map(tasks.map(t=>[t.title.toLowerCase()+"|"+localISO(new Date(t.date)), t.done]));
+  const previous = new Map(tasks.map(t=>[t.title.toLowerCase()+"|"+localISO(new Date(t.date)),
+    {done:t.done, hours:t.hours}]));
   const seen = new Set();
   const out = [];
   for(const raw of $("input").value.split(/\r?\n/)){
@@ -301,8 +317,10 @@ function parse(){
     const key = line.toLowerCase()+"|"+iso;
     if(seen.has(key)) continue;               // same notice pasted twice
     seen.add(key);
-    out.push({title: line, date: iso, hours: estimateHours(line),
-      done: previous.get(key) ?? false});      // keep check-offs on re-parse
+    const prev = previous.get(key);
+    out.push({title: line, date: iso,
+      hours: prev?.hours ?? estimateHours(line), // keep hand-tuned estimates
+      done: prev?.done ?? false});               // keep check-offs on re-parse
   }
   out.sort((a,b)=> new Date(a.date)-new Date(b.date));
   tasks = out; save(); render();
@@ -375,9 +393,13 @@ function render(){
       <div class="title"></div>
       <ul class="steps">${stepsFor(t,days).map(s=>`<li>${s}</li>`).join("")}</ul>
       <div class="row"><button class="ghost done-btn">${t.done?"Reopen":"Mark done ✓"}</button>
+      <button class="ghost less-btn" aria-label="Half an hour less">−0.5h</button>
+      <button class="ghost more-btn" aria-label="Half an hour more">+0.5h</button>
       <button class="ghost del-btn">Delete</button></div>`;
     div.querySelector(".title").textContent = t.title;
     div.querySelector(".done-btn").onclick = ()=>{ tasks[i].done=!tasks[i].done; save(); render(); };
+    div.querySelector(".less-btn").onclick = ()=>{ adjustHours(tasks[i],-0.5); save(); render(); };
+    div.querySelector(".more-btn").onclick = ()=>{ adjustHours(tasks[i], 0.5); save(); render(); };
     div.querySelector(".del-btn").onclick = ()=>{ tasks.splice(i,1); save(); render(); };
     box.appendChild(div);
   });
@@ -385,7 +407,7 @@ function render(){
 function icsDate(d){ return d.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z"; }
 $("parseBtn").onclick = parse;
 $("sampleBtn").onclick = ()=>{ $("input").value = SAMPLE; parse(); };
-$("hours").onchange = render;
+$("hours").onchange = ()=>{ save(); render(); };
 $("clearBtn").onclick = ()=>{ tasks = tasks.filter(t=>!t.done); save(); render(); };
 $("copyBtn").onclick = async ()=>{
   const text = tasks.filter(t=>!t.done).map(t=>
@@ -410,7 +432,11 @@ $("icsBtn").onclick = ()=>{
   a.href = URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));
   a.download = "deadline-rescue.ics"; a.click(); URL.revokeObjectURL(a.href);
 };
-if(!tasks.length){ $("input").value = SAMPLE; parse(); } else render();
+const savedInput = load("dr-input", "");
+const savedHours = load("dr-hours", null);
+if(savedHours) $("hours").value = savedHours;
+if(savedInput) $("input").value = savedInput;
+if(!tasks.length && !savedInput){ $("input").value = SAMPLE; parse(); } else render();
 </script>
 </body>
 </html>

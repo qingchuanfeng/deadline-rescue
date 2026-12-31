@@ -16,7 +16,11 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
   shows how many deadlines land within 7 days and the estimated study
   hours per day needed to clear them.
 - **Workload estimates** — exams, papers, labs, and quizzes get different
-  hour estimates, and each task is broken into per-day steps.
+  hour estimates, and each task is broken into per-day steps. Every
+  estimate can be nudged by hand (−0.5h / +0.5h); the daily plan and
+  stats follow immediately, and hand-tuned hours survive re-parsing.
+  The pasted text and daily capacity also persist across reloads, so a
+  stray click can never wipe a restored list.
 - **Daily plan allocator** — tell it how many hours you can study per day
   and it paces every open task across the coming days, most urgent first,
   never scheduling past a deadline. If the work cannot fit at your pace,
