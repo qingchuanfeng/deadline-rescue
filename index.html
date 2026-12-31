@@ -69,7 +69,7 @@
   <section class="card">
     <h2>1 · Paste anything with dates</h2>
     <p class="hint">Works with English and Chinese notices: “Essay due Jan 12”, “1月15日交实验报告”,
-    “2027-01-20 final exam”, “next Friday quiz”. One task per line works best.</p>
+    “2027-01-20 final exam”, “next Friday quiz”, “1月18日下午3点半口试”. Times like 23:59, 11:59 PM and 下午3点半 are kept. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
     <div class="row">
       <button class="primary" id="parseBtn">Rescue my deadlines</button>
@@ -105,7 +105,7 @@ const $ = id => document.getElementById(id);
 const SAMPLE = [
   "History essay draft due Jan 9, 2027 - 1500 words",
   "1月12日交数学作业第三章习题",
-  "Physics lab report due 2027-01-15",
+  "Physics lab report due 2027-01-15 23:59",
   "英语口语考试 1月18日上午",
   "Group project presentation on January 21, 2027",
   "Final exam: 2027年1月25日 高等数学",
@@ -132,7 +132,7 @@ function validDate(y, monthIndex, day){
   return (d.getFullYear()===y && d.getMonth()===monthIndex && d.getDate()===day) ? d : null;
 }
 
-function parseDate(line, today){
+function parseDateOnly(line, today){
   let m;
   // 2027-01-15 / 2027/1/15 / 2027年1月15日
   if(m = line.match(/(20\d{2})\s*[-/年]\s*(\d{1,2})\s*[-/月]\s*(\d{1,2})/))
@@ -181,6 +181,44 @@ function parseDate(line, today){
     return addDays(today, comingOffset);
   }
   return null;
+}
+// Time of day in the same line: 23:59, 11:59 PM, 9 am, 上午9点,
+// 下午3点半, 晚上11点59分. Returns {h, min} or null; invalid times
+// (25:00, 13 PM) are ignored rather than guessed.
+function parseTime(line){
+  let m;
+  if(m = line.match(/(凌晨|上午|早上|中午|下午|晚上|夜里)?\s*(\d{1,2})\s*点\s*(?:(\d{1,2})\s*分|(半))?/)){
+    let h = +m[2]; const min = m[4] ? 30 : +(m[3] ?? 0);
+    if(h > 23 || min > 59) return null;
+    const period = m[1];
+    if((period === "下午" || period === "晚上" || period === "夜里" || period === "中午") && h < 12) h += 12;
+    if((period === "上午" || period === "早上" || period === "凌晨") && h === 12) h = 0;
+    return {h, min};
+  }
+  if(m = line.match(/\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?\b/i)){
+    let h = +m[1]; const min = +(m[2] ?? 0);
+    if(h < 1 || h > 12 || min > 59) return null;
+    if(m[3].toLowerCase() === "p" && h !== 12) h += 12;
+    if(m[3].toLowerCase() === "a" && h === 12) h = 0;
+    return {h, min};
+  }
+  if(m = line.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/))
+    return {h:+m[1], min:+m[2]};
+  return null;
+}
+function parseDate(line, today){
+  const d = parseDateOnly(line, today);
+  if(!d) return null;
+  const t = parseTime(line);
+  if(t) d.setHours(t.h, t.min, 0, 0);
+  return d;
+}
+// Local naive ISO (no timezone shift): a 23:59 deadline in UTC+8 must
+// stay 23:59 on the same calendar day when stored and re-read.
+function localISO(d){
+  const pad = n => String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}` +
+    `T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 function estimateHours(title){
   const t = title.toLowerCase();
@@ -251,7 +289,7 @@ function buildDailyPlan(taskList, capacity, today, horizonDays = 14){
 }
 function parse(){
   const today = startOfDay(new Date());
-  const previous = new Map(tasks.map(t=>[t.title.toLowerCase()+"|"+t.date, t.done]));
+  const previous = new Map(tasks.map(t=>[t.title.toLowerCase()+"|"+localISO(new Date(t.date)), t.done]));
   const seen = new Set();
   const out = [];
   for(const raw of $("input").value.split(/\r?\n/)){
@@ -259,7 +297,7 @@ function parse(){
     if(line.length < 3) continue;
     const date = parseDate(line, today);
     if(!date) continue;
-    const iso = startOfDay(date).toISOString();
+    const iso = localISO(date);
     const key = line.toLowerCase()+"|"+iso;
     if(seen.has(key)) continue;               // same notice pasted twice
     seen.add(key);
@@ -313,7 +351,7 @@ function render(){
   const box = $("tasks"); box.innerHTML = "";
   const open = tasks.filter(t=>!t.done);
   $("statTotal").textContent = tasks.length;
-  $("statWeek").textContent = open.filter(t=> (new Date(t.date)-today)/864e5 <= 7).length;
+  $("statWeek").textContent = open.filter(t=>{ const dd=(startOfDay(new Date(t.date))-today)/864e5; return dd>=0 && dd<=7; }).length;
   const horizon = open.length ? Math.max(1,(new Date(open[open.length-1].date)-today)/864e5) : 0;
   const totalH = open.reduce((s,t)=>s+t.hours,0);
   $("statLoad").textContent = open.length ? (totalH/horizon).toFixed(1) : "—";
@@ -324,7 +362,7 @@ function render(){
   }
   tasks.forEach((t,i)=>{
     const d = new Date(t.date);
-    const days = Math.round((d-today)/864e5);
+    const days = Math.round((startOfDay(d)-today)/864e5);
     const div = document.createElement("div");
     div.className = "task" + (t.done?" done":days<0?" overdue":days<=2?" soon":"");
     const pill = t.done ? `<span class="pill ok">done ✓</span>`
@@ -332,7 +370,7 @@ function render(){
       : days===0 ? `<span class="pill hot">due today</span>`
       : days<=2 ? `<span class="pill warm">in ${days}d</span>`
       : `<span class="pill">in ${days}d</span>`;
-    div.innerHTML = `<div class="meta">${pill}<span class="pill">${fmt(d)}</span>
+    div.innerHTML = `<div class="meta">${pill}<span class="pill">${fmt(d)}${d.getHours()||d.getMinutes() ? " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") : ""}</span>
       <span class="pill">~${t.hours}h</span></div>
       <div class="title"></div>
       <ul class="steps">${stepsFor(t,days).map(s=>`<li>${s}</li>`).join("")}</ul>
@@ -351,15 +389,17 @@ $("hours").onchange = render;
 $("clearBtn").onclick = ()=>{ tasks = tasks.filter(t=>!t.done); save(); render(); };
 $("copyBtn").onclick = async ()=>{
   const text = tasks.filter(t=>!t.done).map(t=>
-    `${fmt(new Date(t.date))} — ${t.title} (~${t.hours}h)`).join("\n");
+    `${fmt(new Date(t.date))}${new Date(t.date).getHours()||new Date(t.date).getMinutes() ? " " + String(new Date(t.date).getHours()).padStart(2,"0") + ":" + String(new Date(t.date).getMinutes()).padStart(2,"0") : ""} — ${t.title} (~${t.hours}h)`).join("\n");
   try{ await navigator.clipboard.writeText(text); $("copyBtn").textContent="Copied ✓"; }
   catch{ $("copyBtn").textContent="Copy failed — select manually"; }
   setTimeout(()=>$("copyBtn").textContent="Copy plan as text",1800);
 };
 $("icsBtn").onclick = ()=>{
   const events = tasks.filter(t=>!t.done).map((t,i)=>{
-    const start = new Date(t.date); start.setHours(9,0,0,0);
-    const end = new Date(start.getTime()+t.hours*36e5);
+    const start = new Date(t.date);
+    const timed = start.getHours() || start.getMinutes();
+    if(!timed) start.setHours(9,0,0,0);
+    const end = new Date(start.getTime()+(timed ? 30*6e4 : t.hours*36e5));
     return ["BEGIN:VEVENT",`UID:deadline-rescue-${i}-${start.getTime()}@local`,
       `DTSTAMP:${icsDate(new Date())}`,`DTSTART:${icsDate(start)}`,`DTEND:${icsDate(end)}`,
       `SUMMARY:${t.title.replace(/[\n,;]/g," ")}`,"END:VEVENT"].join("\r\n");

@@ -24,8 +24,13 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
 - **Weekday semantics** — `周五` (coming Friday), `本周五` (this week's
   Friday) and `下周五` (next week's Friday) resolve to three different
   dates, and impossible dates like Feb 30 are rejected, not rolled over.
+- **Deadline times** — `23:59`, `11:59 PM`, `下午3点半`, `晚上11点59分`
+  are parsed and kept (invalid times like `25:00` are ignored, not
+  guessed). Dates are stored in local time, so a 23:59 deadline never
+  shifts a day for UTC+8 users.
 - **Calendar export** — one click downloads an `.ics` file for Google
-  Calendar, Apple Calendar, or Outlook.
+  Calendar, Apple Calendar, or Outlook. Timed deadlines land at their
+  exact moment; untimed ones get a 9 AM work block.
 - **Copyable plan** — copy the sorted list as plain text to share or paste
   into notes.
 - **Private by design** — tasks persist in `localStorage` only.
