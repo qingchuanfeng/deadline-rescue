@@ -63,35 +63,34 @@
 </head>
 <body>
 <header>
-  <span class="badge">Tech for Student Life · runs 100% in your browser</span>
+  <span class="badge" id="badge">Tech for Student Life · runs 100% in your browser</span>
+  <button class="ghost" id="langBtn" style="float:right">Language: EN</button>
   <h1>Deadline <span class="grad">Rescue</span></h1>
-  <p class="sub">Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher.
+  <p class="sub" id="sub">Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher.
   Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps,
   and exports a calendar file. Nothing is uploaded — your courses stay on your device.</p>
 </header>
 <main>
   <section class="card">
-    <h2>1 · Paste anything with dates</h2>
-    <p class="hint">Works with English and Chinese notices: “Essay due Jan 12”, “1月15日交实验报告”,
-    “2027-01-20 final exam”, “01/15/2027 lab report”, “next Friday quiz”, “1月18日下午3点半口试”, “每周五交周报”. Times like 23:59, 11:59 PM and 下午3点半 are kept,
-    weekly tasks expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
+    <h2 id="leftTitle">1 · Paste anything with dates</h2>
+    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz". Times like 23:59 and 11:59 PM are kept, weekly tasks expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
     <div class="row">
       <button class="primary" id="parseBtn">Rescue my deadlines</button>
       <button class="ghost" id="sampleBtn">Load sample</button>
-      <label>Hours I can study per day
+      <label><span id="hoursLabel">Hours I can study per day</span>
         <select id="hours"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
       </label>
     </div>
   </section>
   <section class="card">
-    <h2>2 · Your sorted plan</h2>
-    <p class="hint">Most urgent first. Check a task off when it is done, nudge its hour estimate
+    <h2 id="rightTitle">2 · Your sorted plan</h2>
+    <p class="hint" id="rightHint">Most urgent first. Check a task off when it is done, nudge its hour estimate
     with −0.5h / +0.5h if our guess is off, and export the rest to your calendar.</p>
     <div class="stats">
-      <div class="stat"><b id="statTotal">0</b><span>deadlines found</span></div>
-      <div class="stat"><b id="statWeek">0</b><span>due within 7 days</span></div>
-      <div class="stat"><b id="statLoad">—</b><span>est. hours / day needed</span></div>
+      <div class="stat"><b id="statTotal">0</b><span id="statTotalLabel">deadlines found</span></div>
+      <div class="stat"><b id="statWeek">0</b><span id="statWeekLabel">due within 7 days</span></div>
+      <div class="stat"><b id="statLoad">—</b><span id="statLoadLabel">est. hours / day needed</span></div>
     </div>
     <div id="undated"></div>
     <div id="dailyPlan"></div>
@@ -103,23 +102,149 @@
     </div>
   </section>
 </main>
-<footer>Deadline Rescue parses dates locally with hand-written rules for English and Chinese course
+<footer id="footer">Deadline Rescue parses dates locally with hand-written rules for English and Chinese course
 notices — no account, no server, no tracking. Always double-check a date against your teacher's
 original notice before you rely on it.</footer>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const SAMPLE = [
-  "History essay draft due Jan 9, 2027 - 1500 words",
-  "1月12日交数学作业第三章习题",
-  "Physics lab report due 2027-01-15 23:59",
-  "英语口语考试 1月18日上午",
-  "Group project presentation on January 21, 2027",
-  "Final exam: 2027年1月25日 高等数学",
-  "Reading quiz next Friday",
-  "Programming assignment 4 due in 5 days",
-  "每周五晚上11点59分交实验周报"
-].join("\n");
+// Bilingual UI: default English for the competition; switching makes the
+// whole interface one pure language (no mixing). The toggle button only
+// ever shows the current language. User-pasted task titles are user
+// content and are never translated; the date parser understands English
+// and Chinese notices in both modes.
+const SAMPLES = {
+  en: [
+    "History essay draft due Jan 9, 2027 - 1500 words",
+    "Math homework chapter 3 due Jan 12, 2027",
+    "Physics lab report due 2027-01-15 23:59",
+    "English speaking test on January 18, 2027 at 9 am",
+    "Group project presentation on January 21, 2027",
+    "Advanced math final exam: January 25, 2027",
+    "Reading quiz next Friday",
+    "Programming assignment 4 due in 5 days",
+    "Lab report every Friday at 11:59 PM"
+  ].join("\n"),
+  zh: [
+    "历史论文初稿 2027年1月9日截止，1500字",
+    "1月12日交数学作业第三章习题",
+    "物理实验报告 2027年1月15日晚上11点59分截止",
+    "英语口语考试 1月18日上午9点",
+    "小组项目演示 2027年1月21日",
+    "高等数学期末考试：2027年1月25日",
+    "阅读测验下周五",
+    "编程作业四 5天后截止",
+    "每周五晚上11点59分交实验周报"
+  ].join("\n")
+};
+const STRINGS = {
+  en: {
+    title: "Deadline Rescue — paste a syllabus, get a plan",
+    badge: "Tech for Student Life · runs 100% in your browser",
+    langBtn: "Language: EN",
+    sub: "Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher. Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps, and exports a calendar file. Nothing is uploaded — your courses stay on your device.",
+    leftTitle: "1 · Paste anything with dates",
+    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz". Times like 23:59 and 11:59 PM are kept, weekly tasks expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
+    inputLabel: "Syllabus text",
+    parseBtn: "Rescue my deadlines",
+    sampleBtn: "Load sample",
+    hoursLabel: "Hours I can study per day",
+    rightTitle: "2 · Your sorted plan",
+    rightHint: "Most urgent first. Check a task off when it is done, nudge its hour estimate with −0.5h / +0.5h if our guess is off, and export the rest to your calendar.",
+    statTotalLabel: "deadlines found",
+    statWeekLabel: "due within 7 days",
+    statLoadLabel: "est. hours / day needed",
+    icsBtn: "Export calendar (.ics)",
+    copyBtn: "Copy plan as text",
+    clearBtn: "Clear done",
+    footer: "Deadline Rescue parses dates locally with hand-written rules for English and Chinese course notices — no account, no server, no tracking. Always double-check a date against your teacher's original notice before you rely on it.",
+    planTitle: c => `Your next days at ${c}h/day`,
+    planWarn: (c, s) => `⚠ At ${c}h/day, ${s}h of work will not fit before its deadline. Add study hours above, or start the flagged tasks today.`,
+    planOk: c => `✓ Everything fits at ${c}h/day if you follow the pace below.`,
+    hoursShort: h => `${h}h`,
+    undatedTitle: n => `⚠ ${n} line${n > 1 ? "s" : ""} had no date we could read`,
+    undatedNote: "These were not added to your plan. Add a date (like Jan 12) and rescue again — nothing here is silently lost.",
+    undatedMore: n => `…and ${n} more`,
+    empty: 'No deadlines yet.<br>Paste a syllabus on the left and hit "Rescue my deadlines".',
+    donePill: "done ✓",
+    overduePill: n => `${n}d overdue`,
+    todayPill: "due today",
+    inDaysPill: n => `in ${n}d`,
+    estPill: h => `~${h}h`,
+    markDone: "Mark done ✓",
+    reopen: "Reopen",
+    lessLabel: "Half an hour less",
+    moreLabel: "Half an hour more",
+    lessBtn: "−0.5h",
+    moreBtn: "+0.5h",
+    deleteBtn: "Delete",
+    copied: "Copied ✓",
+    copyFailed: "Copy failed — select manually",
+    copyEst: h => `(~${h}h)`,
+    stepsOverdue: ["Email the teacher now — ask about late submission", "Finish the minimum submittable version today"],
+    stepsToday: h => [`Block ${h}h today, phone away`, "Submit an hour early, then screenshot the confirmation"],
+    stepsNormal: p => [`Today: outline + gather materials (${p}h)`, `Then ${p}h/day until the day before`, "Last day: review only, submit early"]
+  },
+  zh: {
+    title: "Deadline Rescue——粘贴课表，生成计划",
+    badge: "学生生活科技 · 全部在浏览器本地运行",
+    langBtn: "语言：中文",
+    sub: "把整份课表、一堆作业通知、或和老师的聊天记录粘进来。Deadline Rescue 会找出每个截止日期、按紧急程度排序、把每项任务拆成今晚就能动手的步骤，并导出日历文件。所有内容都不上传，你的课程只留在你的设备上。",
+    leftTitle: "1 · 粘贴任何带日期的内容",
+    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」。下午3点半、晚上11点59分这类时刻会保留，每周任务展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
+    inputLabel: "课表文本",
+    parseBtn: "拯救我的截止日期",
+    sampleBtn: "加载示例",
+    hoursLabel: "我每天能学习几小时",
+    rightTitle: "2 · 你的排序计划",
+    rightHint: "最紧急的排在最前。做完就勾掉，预估时长不准就用 −0.5 小时 / +0.5 小时微调，剩下的导出到你的日历。",
+    statTotalLabel: "已找到的截止日期",
+    statWeekLabel: "7 天内到期",
+    statLoadLabel: "预计每天需投入小时",
+    icsBtn: "导出日历（.ics）",
+    copyBtn: "复制计划文本",
+    clearBtn: "清除已完成",
+    footer: "Deadline Rescue 用手写规则在本地解析中英文课程通知的日期——无账号、无服务器、无追踪。正式依赖某个日期前，请再和老师的原始通知核对一遍。",
+    planTitle: c => `按每天 ${c} 小时，你接下来几天的安排`,
+    planWarn: (c, s) => `⚠ 按每天 ${c} 小时，有 ${s} 小时的工作赶不上截止日期。增加上面的每日学习时长，或者今天就开始做被标记的任务。`,
+    planOk: c => `✓ 按每天 ${c} 小时、照下面的节奏走，全部赶得上。`,
+    hoursShort: h => `${h} 小时`,
+    undatedTitle: n => `⚠ 有 ${n} 行读不出日期`,
+    undatedNote: "这些行没有加入你的计划。补上日期（比如 1月12日）再重新解析——这里什么都不会悄悄丢掉。",
+    undatedMore: n => `……还有 ${n} 行`,
+    empty: "还没有截止日期。<br>把课表粘到左边，点「拯救我的截止日期」。",
+    donePill: "已完成 ✓",
+    overduePill: n => `已逾期 ${n} 天`,
+    todayPill: "今天到期",
+    inDaysPill: n => `还有 ${n} 天`,
+    estPill: h => `约 ${h} 小时`,
+    markDone: "标记完成 ✓",
+    reopen: "重新打开",
+    lessLabel: "减少半小时",
+    moreLabel: "增加半小时",
+    lessBtn: "−0.5 小时",
+    moreBtn: "+0.5 小时",
+    deleteBtn: "删除",
+    copied: "已复制 ✓",
+    copyFailed: "复制失败——请手动选择",
+    copyEst: h => `（约 ${h} 小时）`,
+    stepsOverdue: ["现在就给老师发邮件——问能不能补交", "今天先完成能交的最低版本"],
+    stepsToday: h => [`今天留出 ${h} 小时，放下手机`, "提前一小时提交，然后截图保存确认"],
+    stepsNormal: p => [`今天：列提纲 + 收集材料（${p} 小时）`, `之后每天 ${p} 小时，直到截止前一天`, "最后一天：只复习，提前提交"]
+  }
+};
+let lang = (() => { try { return localStorage.getItem("dr-lang") === "zh" ? "zh" : "en"; } catch { return "en"; } })();
+const S = () => STRINGS[lang];
+function applyLanguage(){
+  const s = S();
+  if(document.documentElement) document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+  document.title = s.title;
+  for(const id of ["badge","langBtn","sub","leftTitle","leftHint","parseBtn","sampleBtn",
+      "hoursLabel","rightTitle","rightHint","statTotalLabel","statWeekLabel",
+      "statLoadLabel","icsBtn","copyBtn","clearBtn","footer"])
+    $(id).textContent = s[id];
+  $("input").setAttribute?.("aria-label", s.inputLabel);
+}
 let tasks = load("dr-tasks", []);
 let undatedLines = load("dr-undated", []);
 
@@ -132,6 +257,7 @@ function save(){
   localStorage.setItem("dr-input", JSON.stringify($("input").value));
   localStorage.setItem("dr-hours", JSON.stringify($("hours").value));
   localStorage.setItem("dr-undated", JSON.stringify(undatedLines));
+  localStorage.setItem("dr-lang", lang);
 }
 function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
@@ -276,14 +402,10 @@ function adjustHours(task, delta){
 }
 function stepsFor(task, daysLeft){
   const h = task.hours;
-  if(daysLeft < 0) return ["Email the teacher now — ask about late submission", "Finish the minimum submittable version today"];
-  if(daysLeft === 0) return [`Block ${h}h today, phone away`, "Submit an hour early, then screenshot the confirmation"];
+  if(daysLeft < 0) return S().stepsOverdue;
+  if(daysLeft === 0) return S().stepsToday(h);
   const perDay = Math.max(0.5, Math.round(h / Math.max(1,daysLeft) * 2) / 2);
-  return [
-    `Today: outline + gather materials (${perDay}h)`,
-    `Then ${perDay}h/day until the day before`,
-    "Last day: review only, submit early"
-  ];
+  return S().stepsNormal(perDay);
 }
 // Allocate open tasks across the coming days within the student's daily
 // capacity. Pace-based: each task asks for remainingHours / daysLeft today
@@ -359,7 +481,7 @@ function parse(){
   out.sort((a,b)=> new Date(a.date)-new Date(b.date));
   tasks = out; undatedLines = undated; save(); render();
 }
-function fmt(d){ return d.toLocaleDateString(undefined,{month:"short",day:"numeric",weekday:"short"}); }
+function fmt(d){ return d.toLocaleDateString(lang === "zh" ? "zh-CN" : "en-US",{month:"short",day:"numeric",weekday:"short"}); }
 function renderDailyPlan(today){
   const box = $("dailyPlan"); box.innerHTML = "";
   const open = tasks.filter(t=>!t.done);
@@ -368,16 +490,15 @@ function renderDailyPlan(today){
   const plan = buildDailyPlan(tasks, capacity, today);
   const wrap = document.createElement("div"); wrap.className = "plan";
   const heading = document.createElement("h3");
-  heading.textContent = `Your next days at ${capacity}h/day`;
+  heading.textContent = S().planTitle(capacity);
   wrap.appendChild(heading);
   const note = document.createElement("p");
   if(plan.shortfall > 0){
     note.className = "warn";
-    note.textContent = `⚠ At ${capacity}h/day, ${plan.shortfall}h of work will not fit ` +
-      `before its deadline. Add study hours above, or start the flagged tasks today.`;
+    note.textContent = S().planWarn(capacity, plan.shortfall);
   }else{
     note.className = "ok-note";
-    note.textContent = `✓ Everything fits at ${capacity}h/day if you follow the pace below.`;
+    note.textContent = S().planOk(capacity);
   }
   wrap.appendChild(note);
   for(const day of plan.days.slice(0,7)){
@@ -389,10 +510,10 @@ function renderDailyPlan(today){
       if(i) what.appendChild(document.createTextNode(" · "));
       const b = document.createElement("b"); b.textContent = entry.title;
       what.appendChild(b);
-      what.appendChild(document.createTextNode(` — ${entry.hours}h`));
+      what.appendChild(document.createTextNode(` — ${S().hoursShort(entry.hours)}`));
     });
     const total = document.createElement("span"); total.className = "pill";
-    total.textContent = `${day.total}h`;
+    total.textContent = S().hoursShort(day.total);
     row.append(when, what, total);
     wrap.appendChild(row);
   }
@@ -403,9 +524,9 @@ function renderUndated(){
   if(!undatedLines.length) return;
   const wrap = document.createElement("div"); wrap.className = "undated";
   const heading = document.createElement("h3");
-  heading.textContent = `⚠ ${undatedLines.length} line${undatedLines.length>1?"s":""} had no date we could read`;
+  heading.textContent = S().undatedTitle(undatedLines.length);
   const note = document.createElement("p");
-  note.textContent = "These were not added to your plan. Add a date (like Jan 12 or 1月12日) and rescue again — nothing here is silently lost.";
+  note.textContent = S().undatedNote;
   const list = document.createElement("ul");
   for(const line of undatedLines.slice(0,10)){
     const li = document.createElement("li"); li.textContent = line;
@@ -413,7 +534,7 @@ function renderUndated(){
   }
   if(undatedLines.length > 10){
     const li = document.createElement("li");
-    li.textContent = `…and ${undatedLines.length-10} more`;
+    li.textContent = S().undatedMore(undatedLines.length-10);
     list.appendChild(li);
   }
   wrap.append(heading, note, list);
@@ -431,7 +552,7 @@ function render(){
   $("statLoad").textContent = open.length ? (totalH/horizon).toFixed(1) : "—";
   renderDailyPlan(today);
   if(!tasks.length){
-    box.innerHTML = `<div class="empty">No deadlines yet.<br>Paste a syllabus on the left and hit “Rescue my deadlines”.</div>`;
+    box.innerHTML = `<div class="empty">${S().empty}</div>`;
     return;
   }
   tasks.forEach((t,i)=>{
@@ -439,19 +560,19 @@ function render(){
     const days = Math.round((startOfDay(d)-today)/864e5);
     const div = document.createElement("div");
     div.className = "task" + (t.done?" done":days<0?" overdue":days<=2?" soon":"");
-    const pill = t.done ? `<span class="pill ok">done ✓</span>`
-      : days<0 ? `<span class="pill hot">${-days}d overdue</span>`
-      : days===0 ? `<span class="pill hot">due today</span>`
-      : days<=2 ? `<span class="pill warm">in ${days}d</span>`
-      : `<span class="pill">in ${days}d</span>`;
+    const pill = t.done ? `<span class="pill ok">${S().donePill}</span>`
+      : days<0 ? `<span class="pill hot">${S().overduePill(-days)}</span>`
+      : days===0 ? `<span class="pill hot">${S().todayPill}</span>`
+      : days<=2 ? `<span class="pill warm">${S().inDaysPill(days)}</span>`
+      : `<span class="pill">${S().inDaysPill(days)}</span>`;
     div.innerHTML = `<div class="meta">${pill}<span class="pill">${fmt(d)}${d.getHours()||d.getMinutes() ? " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") : ""}</span>
-      <span class="pill">~${t.hours}h</span></div>
+      <span class="pill">${S().estPill(t.hours)}</span></div>
       <div class="title"></div>
       <ul class="steps">${stepsFor(t,days).map(s=>`<li>${s}</li>`).join("")}</ul>
-      <div class="row"><button class="ghost done-btn">${t.done?"Reopen":"Mark done ✓"}</button>
-      <button class="ghost less-btn" aria-label="Half an hour less">−0.5h</button>
-      <button class="ghost more-btn" aria-label="Half an hour more">+0.5h</button>
-      <button class="ghost del-btn">Delete</button></div>`;
+      <div class="row"><button class="ghost done-btn">${t.done?S().reopen:S().markDone}</button>
+      <button class="ghost less-btn" aria-label="${S().lessLabel}">${S().lessBtn}</button>
+      <button class="ghost more-btn" aria-label="${S().moreLabel}">${S().moreBtn}</button>
+      <button class="ghost del-btn">${S().deleteBtn}</button></div>`;
     div.querySelector(".title").textContent = t.title;
     div.querySelector(".done-btn").onclick = ()=>{ tasks[i].done=!tasks[i].done; save(); render(); };
     div.querySelector(".less-btn").onclick = ()=>{ adjustHours(tasks[i],-0.5); save(); render(); };
@@ -462,15 +583,22 @@ function render(){
 }
 function icsDate(d){ return d.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z"; }
 $("parseBtn").onclick = parse;
-$("sampleBtn").onclick = ()=>{ $("input").value = SAMPLE; parse(); };
+$("sampleBtn").onclick = ()=>{ $("input").value = SAMPLES[lang]; parse(); };
+$("langBtn").onclick = ()=>{
+  const wasSample = $("input").value === SAMPLES.en || $("input").value === SAMPLES.zh;
+  lang = lang === "en" ? "zh" : "en";
+  applyLanguage();
+  if(wasSample){ $("input").value = SAMPLES[lang]; parse(); }
+  else { save(); render(); }
+};
 $("hours").onchange = ()=>{ save(); render(); };
 $("clearBtn").onclick = ()=>{ tasks = tasks.filter(t=>!t.done); save(); render(); };
 $("copyBtn").onclick = async ()=>{
   const text = tasks.filter(t=>!t.done).map(t=>
-    `${fmt(new Date(t.date))}${new Date(t.date).getHours()||new Date(t.date).getMinutes() ? " " + String(new Date(t.date).getHours()).padStart(2,"0") + ":" + String(new Date(t.date).getMinutes()).padStart(2,"0") : ""} — ${t.title} (~${t.hours}h)`).join("\n");
-  try{ await navigator.clipboard.writeText(text); $("copyBtn").textContent="Copied ✓"; }
-  catch{ $("copyBtn").textContent="Copy failed — select manually"; }
-  setTimeout(()=>$("copyBtn").textContent="Copy plan as text",1800);
+    `${fmt(new Date(t.date))}${new Date(t.date).getHours()||new Date(t.date).getMinutes() ? " " + String(new Date(t.date).getHours()).padStart(2,"0") + ":" + String(new Date(t.date).getMinutes()).padStart(2,"0") : ""} — ${t.title} ${S().copyEst(t.hours)}`).join("\n");
+  try{ await navigator.clipboard.writeText(text); $("copyBtn").textContent=S().copied; }
+  catch{ $("copyBtn").textContent=S().copyFailed; }
+  setTimeout(()=>$("copyBtn").textContent=S().copyBtn,1800);
 };
 $("icsBtn").onclick = ()=>{
   const events = tasks.filter(t=>!t.done).map((t,i)=>{
@@ -492,7 +620,8 @@ const savedInput = load("dr-input", "");
 const savedHours = load("dr-hours", null);
 if(savedHours) $("hours").value = savedHours;
 if(savedInput) $("input").value = savedInput;
-if(!tasks.length && !savedInput){ $("input").value = SAMPLE; parse(); } else render();
+applyLanguage();
+if(!tasks.length && !savedInput){ $("input").value = SAMPLES[lang]; parse(); } else render();
 </script>
 </body>
 </html>

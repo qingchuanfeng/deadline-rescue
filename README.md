@@ -9,11 +9,14 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
 
 ## What it does
 
+- **Bilingual interface** — the whole UI switches between pure English
+  (default) and pure Chinese with one button; the choice persists across
+  reloads, and the built-in sample swaps to the matching language.
 - **Bilingual date parsing** — hand-written rules for English and Chinese
-  course notices: `Essay due Jan 12, 2027`, `1月15日交实验报告`,
-  `2027-01-20 final exam`, `01/15/2027 lab report` (US numeric dates
-  need an explicit year, so `chapter 3/4` never becomes a deadline),
-  `next Friday quiz`, `in 5 days`, `明天交作业`.
+  course notices alike: `Essay due Jan 12, 2027`, `2027-01-20 final exam`,
+  `01/15/2027 lab report` (US numeric dates need an explicit year, so
+  `chapter 3/4` never becomes a deadline), `next Friday quiz`,
+  `in 5 days`, plus Chinese month/day, weekday, and relative-day forms.
 - **Urgency sorting** — overdue and due-soon tasks are flagged; a dashboard
   shows how many deadlines land within 7 days and the estimated study
   hours per day needed to clear them.
@@ -27,14 +30,16 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
   and it paces every open task across the coming days, most urgent first,
   never scheduling past a deadline. If the work cannot fit at your pace,
   it says exactly how many hours are short instead of hiding the overload.
-- **Weekday semantics** — `周五` (coming Friday), `本周五` (this week's
-  Friday) and `下周五` (next week's Friday) resolve to three different
-  dates, and impossible dates like Feb 30 are rejected, not rolled over.
-- **Deadline times** — `23:59`, `11:59 PM`, `下午3点半`, `晚上11点59分`
-  are parsed and kept (invalid times like `25:00` are ignored, not
+- **Weekday semantics** — in both languages, the bare weekday (coming
+  Friday), this week's Friday, and next week's Friday resolve to three
+  different dates, and impossible dates like Feb 30 are rejected, not
+  rolled over.
+- **Deadline times** — `23:59`, `11:59 PM`, and Chinese morning/afternoon/
+  evening clock forms are parsed and kept (invalid times like `25:00`
+  are ignored, not
   guessed). Dates are stored in local time, so a 23:59 deadline never
   shifts a day for UTC+8 users.
-- **Weekly rhythms** — `每周五交周报` / `lab report every Friday` expand to
+- **Weekly rhythms** — weekly notices in either language (`lab report every Friday`) expand to
   their next 4 occurrences (time kept), so recurring work shows up in the
   daily plan for the coming month, not just this week. An explicit date
   still wins over weekly expansion.
