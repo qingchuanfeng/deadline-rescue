@@ -32,6 +32,13 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
   are parsed and kept (invalid times like `25:00` are ignored, not
   guessed). Dates are stored in local time, so a 23:59 deadline never
   shifts a day for UTC+8 users.
+- **Weekly rhythms** — `每周五交周报` / `lab report every Friday` expand to
+  their next 4 occurrences (time kept), so recurring work shows up in the
+  daily plan for the coming month, not just this week. An explicit date
+  still wins over weekly expansion.
+- **Nothing silently dropped** — pasted lines with no date the parser can
+  read are flagged in an amber box naming each line, instead of vanishing;
+  add a date and re-run, and the flag clears.
 - **Calendar export** — one click downloads an `.ics` file for Google
   Calendar, Apple Calendar, or Outlook. Timed deadlines land at their
   exact moment; untimed ones get a 9 AM work block.

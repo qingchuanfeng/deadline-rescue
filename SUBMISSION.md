@@ -21,7 +21,9 @@ dates are buried in text nobody re-reads.
 ## What it does
 Paste any text containing course dates (English or Chinese). Deadline
 Rescue extracts every deadline, sorts by urgency, estimates workload,
-breaks each task into per-day steps, and exports an .ics calendar file or
+breaks each task into per-day steps, expands weekly notices （每周五交周报 /
+"every Friday") to their next 4 occurrences, flags pasted lines whose date
+it cannot read instead of silently dropping them, and exports an .ics calendar file or
 a copyable text plan. Everything runs locally; nothing is uploaded.
 
 ## How we built it

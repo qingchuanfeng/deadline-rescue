@@ -46,6 +46,10 @@
   .title{font-size:18px;font-weight:650;margin:7px 0 5px;line-height:1.4}
   .steps{color:var(--muted);font-size:14px;line-height:1.65;margin:0;padding-left:18px}
   .empty{color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:26px;text-align:center;line-height:1.6}
+  .undated{border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:rgba(255,184,107,.06)}
+  .undated h3{margin:0 0 6px;font-size:15px;color:var(--accent)}
+  .undated p{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 8px}
+  .undated ul{color:var(--muted);font-size:14px;line-height:1.6;margin:0;padding-left:18px;word-break:break-word}
   .plan{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:rgba(255,255,255,.02)}
   .plan h3{margin:0 0 8px;font-size:16px}
   .plan .warn{color:var(--accent);font-size:14px;line-height:1.55;margin:0 0 10px}
@@ -69,7 +73,8 @@
   <section class="card">
     <h2>1 · Paste anything with dates</h2>
     <p class="hint">Works with English and Chinese notices: “Essay due Jan 12”, “1月15日交实验报告”,
-    “2027-01-20 final exam”, “next Friday quiz”, “1月18日下午3点半口试”. Times like 23:59, 11:59 PM and 下午3点半 are kept. One task per line works best.</p>
+    “2027-01-20 final exam”, “next Friday quiz”, “1月18日下午3点半口试”, “每周五交周报”. Times like 23:59, 11:59 PM and 下午3点半 are kept,
+    weekly tasks expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
     <div class="row">
       <button class="primary" id="parseBtn">Rescue my deadlines</button>
@@ -88,6 +93,7 @@
       <div class="stat"><b id="statWeek">0</b><span>due within 7 days</span></div>
       <div class="stat"><b id="statLoad">—</b><span>est. hours / day needed</span></div>
     </div>
+    <div id="undated"></div>
     <div id="dailyPlan"></div>
     <div id="tasks"></div>
     <div class="row">
@@ -111,9 +117,11 @@ const SAMPLE = [
   "Group project presentation on January 21, 2027",
   "Final exam: 2027年1月25日 高等数学",
   "Reading quiz next Friday",
-  "Programming assignment 4 due in 5 days"
+  "Programming assignment 4 due in 5 days",
+  "每周五晚上11点59分交实验周报"
 ].join("\n");
 let tasks = load("dr-tasks", []);
+let undatedLines = load("dr-undated", []);
 
 function load(k,f){ try{ return JSON.parse(localStorage.getItem(k)) ?? f; }catch{ return f; } }
 function save(){
@@ -123,6 +131,7 @@ function save(){
   // would wipe the restored task list.
   localStorage.setItem("dr-input", JSON.stringify($("input").value));
   localStorage.setItem("dr-hours", JSON.stringify($("hours").value));
+  localStorage.setItem("dr-undated", JSON.stringify(undatedLines));
 }
 function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
@@ -221,6 +230,23 @@ function parseDate(line, today){
   if(t) d.setHours(t.h, t.min, 0, 0);
   return d;
 }
+// A weekly notice ("每周五交周报", "lab report every Friday") is not one
+// deadline but a rhythm: expand it to the next 4 occurrences so the
+// daily plan sees the coming month, not just this week. Any other line
+// yields its single date (or none).
+function expandLineDates(line, today){
+  const first = parseDate(line, today);
+  if(!first) return [];
+  const weekly = /每\s*(?:周|星期|礼拜)/.test(line) ||
+    /\bevery\s+(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.test(line) ||
+    /\bweekly\b/i.test(line);
+  if(!weekly) return [first];
+  // Only expand when a weekday actually anchored the date; "weekly
+  // meeting Jan 12" keeps its one explicit date.
+  const lower = line.toLowerCase();
+  if(!Object.keys(WEEKDAYS).some(name => lower.includes(name))) return [first];
+  return [0,1,2,3].map(i => addDays(first, 7*i));
+}
 // Local naive ISO (no timezone shift): a 23:59 deadline in UTC+8 must
 // stay 23:59 on the same calendar day when stored and re-read.
 function localISO(d){
@@ -308,22 +334,25 @@ function parse(){
     {done:t.done, hours:t.hours}]));
   const seen = new Set();
   const out = [];
+  const undated = [];
   for(const raw of $("input").value.split(/\r?\n/)){
     const line = raw.trim();
     if(line.length < 3) continue;
-    const date = parseDate(line, today);
-    if(!date) continue;
-    const iso = localISO(date);
-    const key = line.toLowerCase()+"|"+iso;
-    if(seen.has(key)) continue;               // same notice pasted twice
-    seen.add(key);
-    const prev = previous.get(key);
-    out.push({title: line, date: iso,
-      hours: prev?.hours ?? estimateHours(line), // keep hand-tuned estimates
-      done: prev?.done ?? false});               // keep check-offs on re-parse
+    const dates = expandLineDates(line, today);
+    if(!dates.length){ undated.push(line); continue; }
+    for(const date of dates){
+      const iso = localISO(date);
+      const key = line.toLowerCase()+"|"+iso;
+      if(seen.has(key)) continue;             // same notice pasted twice
+      seen.add(key);
+      const prev = previous.get(key);
+      out.push({title: line, date: iso,
+        hours: prev?.hours ?? estimateHours(line), // keep hand-tuned estimates
+        done: prev?.done ?? false});               // keep check-offs on re-parse
+    }
   }
   out.sort((a,b)=> new Date(a.date)-new Date(b.date));
-  tasks = out; save(); render();
+  tasks = out; undatedLines = undated; save(); render();
 }
 function fmt(d){ return d.toLocaleDateString(undefined,{month:"short",day:"numeric",weekday:"short"}); }
 function renderDailyPlan(today){
@@ -364,8 +393,30 @@ function renderDailyPlan(today){
   }
   box.appendChild(wrap);
 }
+function renderUndated(){
+  const box = $("undated"); box.innerHTML = "";
+  if(!undatedLines.length) return;
+  const wrap = document.createElement("div"); wrap.className = "undated";
+  const heading = document.createElement("h3");
+  heading.textContent = `⚠ ${undatedLines.length} line${undatedLines.length>1?"s":""} had no date we could read`;
+  const note = document.createElement("p");
+  note.textContent = "These were not added to your plan. Add a date (like Jan 12 or 1月12日) and rescue again — nothing here is silently lost.";
+  const list = document.createElement("ul");
+  for(const line of undatedLines.slice(0,10)){
+    const li = document.createElement("li"); li.textContent = line;
+    list.appendChild(li);
+  }
+  if(undatedLines.length > 10){
+    const li = document.createElement("li");
+    li.textContent = `…and ${undatedLines.length-10} more`;
+    list.appendChild(li);
+  }
+  wrap.append(heading, note, list);
+  box.appendChild(wrap);
+}
 function render(){
   const today = startOfDay(new Date());
+  renderUndated();
   const box = $("tasks"); box.innerHTML = "";
   const open = tasks.filter(t=>!t.done);
   $("statTotal").textContent = tasks.length;
