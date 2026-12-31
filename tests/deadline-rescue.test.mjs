@@ -53,6 +53,15 @@ assert.equal(iso(parseDate("Essay due Jan 12, 2027", thu)), "2027-1-12");
 assert.equal(iso(parseDate("明天交作业", thu)), "2027-1-1");
 assert.equal(iso(parseDate("assignment due in 5 days", thu)), "2027-1-5");
 
+// US numeric dates need an explicit year (fractions are not deadlines);
+// dotted year-first dates work too, and month/day are never swapped.
+assert.equal(iso(parseDate("Lab report due 01/15/2027", thu)), "2027-1-15");
+assert.equal(iso(parseDate("Lab report due 1-15-27", thu)), "2027-1-15");
+assert.equal(iso(parseDate("Final exam 2027.01.20", thu)), "2027-1-20");
+assert.equal(parseDate("Read chapter 3/4 before class", thu), null);
+assert.equal(parseDate("Report due 13/01/2027", thu), null);
+assert.equal(parseDate("Report due 02/30/2027", thu), null);
+
 // Impossible dates are rejected, not rolled over.
 assert.equal(parseDate("Final exam 2027-02-30", thu), null);
 assert.equal(parseDate("1月32日交作业", thu), null);

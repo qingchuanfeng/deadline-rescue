@@ -73,7 +73,7 @@
   <section class="card">
     <h2>1 · Paste anything with dates</h2>
     <p class="hint">Works with English and Chinese notices: “Essay due Jan 12”, “1月15日交实验报告”,
-    “2027-01-20 final exam”, “next Friday quiz”, “1月18日下午3点半口试”, “每周五交周报”. Times like 23:59, 11:59 PM and 下午3点半 are kept,
+    “2027-01-20 final exam”, “01/15/2027 lab report”, “next Friday quiz”, “1月18日下午3点半口试”, “每周五交周报”. Times like 23:59, 11:59 PM and 下午3点半 are kept,
     weekly tasks expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
     <div class="row">
@@ -151,9 +151,14 @@ function validDate(y, monthIndex, day){
 
 function parseDateOnly(line, today){
   let m;
-  // 2027-01-15 / 2027/1/15 / 2027年1月15日
-  if(m = line.match(/(20\d{2})\s*[-/年]\s*(\d{1,2})\s*[-/月]\s*(\d{1,2})/))
+  // 2027-01-15 / 2027/1/15 / 2027.01.15 / 2027年1月15日
+  if(m = line.match(/(20\d{2})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})/))
     return validDate(+m[1], +m[2]-1, +m[3]);
+  // US numeric dates with an explicit year: 01/15/2027, 1-15-27.
+  // The year is required so fractions like "chapter 3/4" never become
+  // deadlines, and month > 12 is rejected rather than swapped day/month.
+  if(m = line.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2}|\d{2})\b/))
+    return validDate(m[3].length === 2 ? 2000 + +m[3] : +m[3], +m[1]-1, +m[2]);
   // Jan 12, 2027 / January 12
   if(m = line.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(20\d{2}))?/i)){
     const month = MONTHS[m[1].toLowerCase()];

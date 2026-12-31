@@ -11,7 +11,9 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
 
 - **Bilingual date parsing** — hand-written rules for English and Chinese
   course notices: `Essay due Jan 12, 2027`, `1月15日交实验报告`,
-  `2027-01-20 final exam`, `next Friday quiz`, `in 5 days`, `明天交作业`.
+  `2027-01-20 final exam`, `01/15/2027 lab report` (US numeric dates
+  need an explicit year, so `chapter 3/4` never becomes a deadline),
+  `next Friday quiz`, `in 5 days`, `明天交作业`.
 - **Urgency sorting** — overdue and due-soon tasks are flagged; a dashboard
   shows how many deadlines land within 7 days and the estimated study
   hours per day needed to clear them.
