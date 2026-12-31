@@ -30,9 +30,9 @@ const context = vm.createContext({
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 vm.runInContext(
-  script + "\n;globalThis.__dr = { parseDate, buildDailyPlan, estimateHours };",
+  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours };",
   context);
-const { parseDate, buildDailyPlan, estimateHours } = context.__dr;
+const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours } = context.__dr;
 
 const iso = d => d && `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const thu = new Date(2026, 11, 31); // Thursday 2026-12-31
@@ -57,6 +57,23 @@ assert.equal(iso(parseDate("assignment due in 5 days", thu)), "2027-1-5");
 assert.equal(parseDate("Final exam 2027-02-30", thu), null);
 assert.equal(parseDate("1月32日交作业", thu), null);
 assert.equal(parseDate("no date here", thu), null);
+
+// Time of day is kept, in both languages and both clock styles.
+const hm = d => d && `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+assert.equal(hm(parseDate("Physics lab report due 2027-01-15 23:59", thu)), "23:59");
+assert.equal(iso(parseDate("Physics lab report due 2027-01-15 23:59", thu)), "2027-1-15");
+assert.equal(hm(parseDate("Essay due Jan 12, 2027 at 11:59 PM", thu)), "23:59");
+assert.equal(hm(parseDate("1月18日下午3点半英语口试", thu)), "15:30");
+assert.equal(hm(parseDate("明天上午9点交作业", thu)), "9:00");
+assert.equal(hm(parseDate("明天晚上11点59分截止", thu)), "23:59");
+assert.equal(hm(parseDate("quiz Friday 9 am", thu)), "9:00");
+assert.equal(hm(parseDate("midnight deadline Jan 12 12:00 AM", thu)), "0:00");
+// No time in the line -> midnight; invalid times are ignored, not guessed.
+assert.equal(hm(parseDate("Essay due Jan 12, 2027", thu)), "0:00");
+assert.equal(parseTime("due Jan 12 at 25:00"), null);
+assert.equal(parseTime("due Jan 12 at 13 PM"), null);
+// Stored form is local and lossless (no UTC day shift for UTC+8 users).
+assert.equal(localISO(parseDate("2027-01-15 23:59 交报告", thu)), "2027-01-15T23:59");
 
 // Workload heuristics keep their ordering.
 assert.ok(estimateHours("final exam") > estimateHours("reading quiz"));
