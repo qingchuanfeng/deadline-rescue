@@ -325,4 +325,18 @@ assert.equal(iso(parseDate("计划2月初交", thu)), "2027-2-1");
 assert.deepEqual([...expandLineDates("lab fee due on the 15th of every month", thu)].map(iso),
   ["2027-1-15", "2027-2-15", "2027-3-15", "2027-4-15"]);
 
+// Business-day deadlines. thu = Thursday 2026-12-31, so 1 business
+// day is Friday Jan 1 and 2 skips the weekend to Monday Jan 4.
+assert.equal(iso(parseDate("Transcript ready in 1 business day", thu)), "2027-1-1");
+assert.equal(iso(parseDate("Transcript ready in 2 business days", thu)), "2027-1-4");
+assert.equal(iso(parseDate("Reply within 5 working days", thu)), "2027-1-7");
+assert.equal(iso(parseDate("Form due 3 business days from now", thu)), "2027-1-5");
+assert.equal(iso(parseDate("Office replies by the next business day", new Date(2027, 0, 1))), "2027-1-4"); // Friday -> Monday
+assert.equal(iso(parseDate("Office replies by the next business day", new Date(2027, 0, 2))), "2027-1-4"); // Saturday -> Monday
+assert.equal(iso(parseDate("材料三个工作日后交", thu)), "2027-1-5");
+assert.equal(iso(parseDate("材料2个工作日内交", thu)), "2027-1-4");
+assert.equal(iso(parseDate("下一个工作日交表", new Date(2027, 0, 1))), "2027-1-4");
+// Plain calendar days are unchanged by the business-day rules.
+assert.equal(iso(parseDate("Homework due in 3 days", thu)), "2027-1-3");
+
 console.log("All Deadline Rescue tests passed.");
