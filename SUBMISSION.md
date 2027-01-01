@@ -21,21 +21,22 @@ dates are buried in text nobody re-reads.
 ## What it does
 Paste any text containing course dates (English or Chinese). Deadline
 Rescue extracts every deadline, sorts by urgency, estimates workload,
-breaks each task into per-day steps, expands weekly notices （每周五交周报 /
-"every Friday") to their next 4 occurrences, flags pasted lines whose date
+breaks each task into per-day steps, expands weekly notices
+("every Friday", in either language) to their next 4 occurrences, flags pasted lines whose date
 it cannot read instead of silently dropping them, and exports an .ics calendar file or
 a copyable text plan. Everything runs locally; nothing is uploaded.
 
 ## How we built it
 Single-file HTML/CSS/JavaScript, no dependencies. Date parsing is a
 cascade of hand-written regex rules: ISO dates, English month names,
-Chinese month/day, relative phrases ("in 5 days", "明天"), and weekday
+Chinese month/day forms, relative phrases ("in 5 days", "tomorrow",
+and their Chinese equivalents), and weekday
 names, with year-rollover handling. Workload heuristics differ by task
 type (exam > paper > lab > quiz). State persists in localStorage.
 
 ## Challenges
-Bilingual date formats collide: "1月15日" vs "Jan 15" vs "next Friday"
-vs "下周五", plus year rollover when a January deadline is pasted in
+Bilingual date formats collide: Chinese month/day forms vs "Jan 15"
+vs "next Friday" and its Chinese equivalent, plus year rollover when a January deadline is pasted in
 December. Keeping it dependency-free and fully private meant writing the
 parser by hand instead of calling an API.
 
@@ -66,6 +67,8 @@ explain how the project works.
 - [ ] Upload demo video and get a public link for the Devpost form
 - [ ] Screenshots of the app
 - [x] Deadline timezone verified (see top)
-- [ ] Confirm associate-degree (专科) eligibility for College+ in the
-      official Discord — do not claim a bachelor's degree
+- [ ] Associate-degree eligibility for College+ asked on the Devpost
+      forum 2027-01-01 (forum_topics/46411), awaiting organizer reply;
+      checked again 2027-01-01 evening, no reply yet — do not claim a
+      bachelor's degree
 - [ ] Fill Devpost project form with the text above and submit
