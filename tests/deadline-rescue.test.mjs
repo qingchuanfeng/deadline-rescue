@@ -216,6 +216,26 @@ assert.equal(parseDate("每月32号交汇总", thu), null);
 assert.equal(localISO(expandLineDates("report on the 15th of every month at 23:59", thu)[1]),
   "2027-02-15T23:59");
 
+// Nth-weekday monthly rhythms expand to the next 4 occurrences;
+// months without a fifth such weekday are skipped, never rolled over.
+// thu = Thursday 2026-12-31.
+assert.deepEqual([...expandLineDates("club meeting first Monday of every month", thu)].map(iso),
+  ["2027-1-4", "2027-2-1", "2027-3-1", "2027-4-5"]);
+assert.deepEqual([...expandLineDates("report due last Friday of every month", thu)].map(iso),
+  ["2027-1-29", "2027-2-26", "2027-3-26", "2027-4-30"]);
+assert.deepEqual([...expandLineDates("seminar second Tuesday of every month", thu)].map(iso),
+  ["2027-1-12", "2027-2-9", "2027-3-9", "2027-4-13"]);
+assert.deepEqual([...expandLineDates("每月第一个周一交月报", thu)].map(iso),
+  ["2027-1-4", "2027-2-1", "2027-3-1", "2027-4-5"]);
+assert.deepEqual([...expandLineDates("每月最后一个周五交汇总", thu)].map(iso),
+  ["2027-1-29", "2027-2-26", "2027-3-26", "2027-4-30"]);
+// Fifth Monday: Jan/Feb/Apr 2027 have only four Mondays, so they are
+// skipped rather than inventing a date in the following month.
+assert.deepEqual([...expandLineDates("board review fifth Monday of every month", thu)].map(iso),
+  ["2027-3-29", "2027-5-31", "2027-8-30", "2027-11-29"]);
+assert.equal(localISO(expandLineDates("club meeting first Monday of every month at 9 am", thu)[1]),
+  "2027-02-01T09:00");
+
 // Bilingual UI: default English, each mode one pure language. The English
 // dictionary and sample must contain zero CJK characters; the Chinese
 // sample must parse fully (parser rules unchanged in both modes).
