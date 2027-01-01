@@ -159,6 +159,18 @@ assert.equal(hm(parseDate("Essay due Jan 12, 2027 at noon", thu)), "12:00");
 assert.equal(hm(parseDate("Essay due Jan 12, 2027 by midnight", thu)), "0:00");
 assert.equal(hm(parseDate("明天半夜12点截止", thu)), "0:00");
 
+// Month-scale phrasing: named day next/this month, relative months
+// with month-end clamping, explicit impossible days rejected.
+assert.equal(iso(parseDate("Thesis draft due next month on the 15th", thu)), "2027-1-15");
+assert.equal(iso(parseDate("Thesis draft due 15th of next month", thu)), "2027-1-15");
+assert.equal(iso(parseDate("下个月15号交论文初稿", thu)), "2027-1-15");
+assert.equal(iso(parseDate("下月1日开学", thu)), "2027-1-1");
+assert.equal(iso(parseDate("Report due in 2 months", thu)), "2027-2-28"); // Dec 31 + 2mo clamps
+assert.equal(iso(parseDate("Report due a month from today", new Date(2027, 0, 31))), "2027-2-28");
+assert.equal(iso(parseDate("两个月后交总结", thu)), "2027-2-28");
+assert.equal(iso(parseDate("一个月后考试", new Date(2027, 0, 15))), "2027-2-15");
+assert.equal(parseDate("下个月31号交报告", new Date(2027, 0, 10)), null); // Feb has no 31st
+
 // Bilingual UI: default English, each mode one pure language. The English
 // dictionary and sample must contain zero CJK characters; the Chinese
 // sample must parse fully (parser rules unchanged in both modes).
