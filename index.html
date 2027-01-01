@@ -78,7 +78,7 @@
 <main>
   <section class="card">
     <h2 id="leftTitle">1 · Paste anything with dates</h2>
-    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "in 2 weeks", "by end of January", "next month on the 15th". Times like 23:59 and 11:59 PM are kept, weekly tasks expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
+    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th". Times like 23:59 and 11:59 PM are kept, weekly tasks expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
     <div class="row">
       <button class="primary" id="parseBtn">Rescue my deadlines</button>
@@ -149,7 +149,7 @@ const STRINGS = {
     langBtn: "Language: EN",
     sub: "Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher. Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps, and exports a calendar file. Nothing is uploaded — your courses stay on your device.",
     leftTitle: "1 · Paste anything with dates",
-    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "in 2 weeks", "by end of January", "next month on the 15th". Times like 23:59 and 11:59 PM are kept, weekly tasks expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
+    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th". Times like 23:59 and 11:59 PM are kept, weekly tasks expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
     inputLabel: "Syllabus text",
     parseBtn: "Rescue my deadlines",
     sampleBtn: "Load sample",
@@ -196,7 +196,7 @@ const STRINGS = {
     langBtn: "语言：中文",
     sub: "把整份课表、一堆作业通知、或和老师的聊天记录粘进来。Deadline Rescue 会找出每个截止日期、按紧急程度排序、把每项任务拆成今晚就能动手的步骤，并导出日历文件。所有内容都不上传，你的课程只留在你的设备上。",
     leftTitle: "1 · 粘贴任何带日期的内容",
-    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」。下午3点半、晚上11点59分这类时刻会保留，每周任务展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
+    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「大后天交」。下午3点半、晚上11点59分这类时刻会保留，每周任务展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
     inputLabel: "课表文本",
     parseBtn: "拯救我的截止日期",
     sampleBtn: "加载示例",
@@ -368,6 +368,9 @@ function parseDateOnly(line, today){
   if(m = line.match(/(\d{1,2})\s*个\s*月\s*后/)) return addMonths(+m[1]);
   if(m = line.match(/([一二两三四五六七八九十])\s*个\s*月\s*后/))
     return addMonths({一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10}[m[1]]);
+  // "day after tomorrow" / 大后天 before the shorter words they contain.
+  if(/\bday\s+after\s+tomorrow\b/i.test(line)) return addDays(today,2);
+  if(/大后天/.test(line)) return addDays(today,3);
   if(/tomorrow|明天/.test(line)) return addDays(today,1);
   if(/后天/.test(line)) return addDays(today,2);
   if(/\btoday\b|今天/.test(line)) return today;
@@ -387,6 +390,20 @@ function parseDateOnly(line, today){
     if(/本\s*(?:周|星期|礼拜)|这\s*(?:周|星期|礼拜)|\bthis\b/.test(lower))
       return addDays(today, thisWeekOffset);
     if(/\bnext\b/.test(lower))
+      return addDays(today, comingOffset === 0 ? 7 : comingOffset);
+    return addDays(today, comingOffset);
+  }
+  // Abbreviated weekdays, the way syllabi actually write them:
+  // "HW due Fri", "lab report due Mon 11:59pm", "quiz next Tue".
+  // Titlecase/lowercase only, so an all-caps acronym like the SAT
+  // exam never becomes a Saturday deadline.
+  if(m = line.match(/\b(Sun|Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|sun|mon|tues?|wed|thurs?|fri|sat)\b\.?/)){
+    const dow = {sun:0,mon:1,tue:2,tues:2,wed:3,thu:4,thur:4,thurs:4,fri:5,sat:6}[m[1].toLowerCase()];
+    const thisWeekOffset = dow - today.getDay();
+    const comingOffset = (thisWeekOffset + 7) % 7;
+    if(/\bnext\s+week\b/i.test(line)) return addDays(today, thisWeekOffset + 7);
+    if(/\bthis\b/i.test(line)) return addDays(today, thisWeekOffset);
+    if(/\bnext\b/i.test(line))
       return addDays(today, comingOffset === 0 ? 7 : comingOffset);
     return addDays(today, comingOffset);
   }
@@ -436,12 +453,15 @@ function expandLineDates(line, today){
   if(!first) return [];
   const weekly = /每\s*(?:周|星期|礼拜)/.test(line) ||
     /\bevery\s+(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.test(line) ||
+    /\bevery\s+(?:Sun|Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|sun|mon|tues?|wed|thurs?|fri|sat)\b/.test(line) ||
     /\bweekly\b/i.test(line);
   if(!weekly) return [first];
   // Only expand when a weekday actually anchored the date; "weekly
   // meeting Jan 12" keeps its one explicit date.
   const lower = line.toLowerCase();
-  if(!Object.keys(WEEKDAYS).some(name => lower.includes(name))) return [first];
+  const anchored = Object.keys(WEEKDAYS).some(name => lower.includes(name)) ||
+    /\b(?:Sun|Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|sun|mon|tues?|wed|thurs?|fri|sat)\b/.test(line);
+  if(!anchored) return [first];
   return [0,1,2,3].map(i => addDays(first, 7*i));
 }
 // Local naive ISO (no timezone shift): a 23:59 deadline in UTC+8 must
