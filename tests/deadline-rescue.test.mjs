@@ -201,6 +201,21 @@ assert.deepEqual([...expandLineDates("每隔一周周五交周报", thu)].map(is
 assert.deepEqual([...expandLineDates("lab report every Friday", thu)].map(iso),
   ["2027-1-1", "2027-1-8", "2027-1-15", "2027-1-22"]);
 
+// Monthly rhythms expand to the next 4 named days; months lacking the
+// day are skipped, never clamped, and the clock time is kept.
+assert.deepEqual([...expandLineDates("lab fee due on the 15th of every month", thu)].map(iso),
+  ["2027-1-15", "2027-2-15", "2027-3-15", "2027-4-15"]);
+assert.deepEqual([...expandLineDates("every month on the 1st submit the form", thu)].map(iso),
+  ["2027-1-1", "2027-2-1", "2027-3-1", "2027-4-1"]);
+assert.deepEqual([...expandLineDates("每月15号交汇总", thu)].map(iso),
+  ["2027-1-15", "2027-2-15", "2027-3-15", "2027-4-15"]);
+assert.deepEqual([...expandLineDates("rent on the 31st of every month", thu)].map(iso),
+  ["2026-12-31", "2027-1-31", "2027-3-31", "2027-5-31"]);
+assert.equal(iso(parseDate("每月15号交汇总", new Date(2027, 0, 20))), "2027-2-15");
+assert.equal(parseDate("每月32号交汇总", thu), null);
+assert.equal(localISO(expandLineDates("report on the 15th of every month at 23:59", thu)[1]),
+  "2027-02-15T23:59");
+
 // Bilingual UI: default English, each mode one pure language. The English
 // dictionary and sample must contain zero CJK characters; the Chinese
 // sample must parse fully (parser rules unchanged in both modes).
