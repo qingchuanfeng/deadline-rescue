@@ -257,6 +257,17 @@ const STRINGS = {
     stepsNormal: p => [`今天：列提纲 + 收集材料（${p} 小时）`, `之后每天 ${p} 小时，直到截止前一天`, "最后一天：只复习，提前提交"]
   }
 };
+// Pre-bilingual builds shipped a mixed English/Chinese sample and saved
+// it to localStorage, so it kept showing in English mode. Match those
+// exact legacy samples by hash (no Chinese text in the English UI) and
+// swap in the current language's pure sample; user-typed text is kept.
+const LEGACY_SAMPLE_HASHES = new Set([1360887080, 3791741695, 1100896158]);
+function isLegacySample(text){
+  if(!text) return false;
+  let x = 5381;
+  for(const c of text.trim()) x = ((x * 33) ^ c.codePointAt(0)) >>> 0;
+  return LEGACY_SAMPLE_HASHES.has(x);
+}
 let lang = (() => { try { return localStorage.getItem("dr-lang") === "zh" ? "zh" : "en"; } catch { return "en"; } })();
 const S = () => STRINGS[lang];
 function applyLanguage(){
@@ -793,7 +804,7 @@ function icsDate(d){ return d.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z
 $("parseBtn").onclick = parse;
 $("sampleBtn").onclick = ()=>{ $("input").value = SAMPLES[lang]; parse(); };
 $("langBtn").onclick = ()=>{
-  const wasSample = $("input").value === SAMPLES.en || $("input").value === SAMPLES.zh;
+  const wasSample = $("input").value === SAMPLES.en || $("input").value === SAMPLES.zh || isLegacySample($("input").value);
   lang = lang === "en" ? "zh" : "en";
   applyLanguage();
   if(wasSample){ $("input").value = SAMPLES[lang]; parse(); }
@@ -829,7 +840,15 @@ const savedHours = load("dr-hours", null);
 if(savedHours) $("hours").value = savedHours;
 if(savedInput) $("input").value = savedInput;
 applyLanguage();
-if(!tasks.length && !savedInput){ $("input").value = SAMPLES[lang]; parse(); } else render();
+// Stored sample from an older build (or the other language's sample):
+// replace with this language's pure sample and re-parse so the saved
+// task list is cleaned too. Anything the user typed stays untouched.
+const storedIsSample = isLegacySample(savedInput) ||
+  (lang === "en" && savedInput.trim() === SAMPLES.zh) ||
+  (lang === "zh" && savedInput.trim() === SAMPLES.en);
+if(storedIsSample || (!tasks.length && !savedInput)){
+  $("input").value = SAMPLES[lang]; parse();
+} else render();
 </script>
 </body>
 </html>

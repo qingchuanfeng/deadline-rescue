@@ -30,9 +30,9 @@ const context = vm.createContext({
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 vm.runInContext(
-  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, STRINGS, SAMPLES, getLang: () => lang, getTasks: () => tasks, getUndated: () => undatedLines };",
+  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, fmt, isLegacySample, STRINGS, SAMPLES, getLang: () => lang, getTasks: () => tasks, getUndated: () => undatedLines };",
   context);
-const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, STRINGS, SAMPLES, getLang, getTasks, getUndated } = context.__dr;
+const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, fmt, isLegacySample, STRINGS, SAMPLES, getLang, getTasks, getUndated } = context.__dr;
 
 const iso = d => d && `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const thu = new Date(2026, 11, 31); // Thursday 2026-12-31
@@ -252,5 +252,20 @@ assert.deepEqual([...getUndated()], [], "Chinese sample fully parses");
 document.getElementById("input").value = SAMPLES.en;
 parse();
 assert.deepEqual([...getUndated()], [], "English sample fully parses");
+
+// English mode dates are forced en-US, never the browser locale.
+assert.equal(fmt(new Date(2027, 0, 1)), "Fri, Jan 1");
+assert.equal(fmt(new Date(2027, 0, 12)), "Tue, Jan 12");
+// Legacy mixed-language samples saved by old builds are recognized for
+// migration; user-typed text (even Chinese) is not.
+const legacy = ["History essay draft due Jan 9, 2027 - 1500 words",
+  "1月12日交数学作业第三章习题", "Physics lab report due 2027-01-15 23:59",
+  "英语口语考试 1月18日上午", "Group project presentation on January 21, 2027",
+  "Final exam: 2027年1月25日 高等数学", "Reading quiz next Friday",
+  "Programming assignment 4 due in 5 days", "每周五晚上11点59分交实验周报"].join("\n");
+assert.equal(isLegacySample(legacy), true);
+assert.equal(isLegacySample("1月12日交我自己的数学作业"), false);
+assert.equal(isLegacySample(SAMPLES.en), false);
+assert.equal(isLegacySample(""), false);
 
 console.log("All Deadline Rescue tests passed.");
