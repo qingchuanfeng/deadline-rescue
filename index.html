@@ -6,57 +6,62 @@
 <title>Deadline Rescue — paste a syllabus, get a plan</title>
 <meta name="description" content="Turn messy course syllabi and assignment notices into a sorted deadline list, a daily work plan, and a calendar file.">
 <style>
-  :root{--bg:#0d1020;--panel:#161b36;--panel2:#1d2450;--text:#f4f5ff;--muted:#aab1e6;
-    --accent:#ffb86b;--accent2:#7c8cff;--good:#43d9a3;--bad:#ff6b7a;--line:#2c3370;--radius:18px}
+  :root{--bg:#f4efe3;--panel:#fffdf6;--text:#23201a;--muted:#6b6455;
+    --accent:#b7791f;--red:#bc3f26;--good:#2e7d4f;--bad:#bc3f26;--line:#ddd2ba;--radius:6px}
   *{box-sizing:border-box}
-  body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);
-    background:radial-gradient(900px 500px at 12% -10%,#2a2f6b 0,transparent 60%),
-    radial-gradient(800px 500px at 95% 0,#5b3a1e 0,transparent 55%),var(--bg)}
-  header{max-width:1180px;margin:0 auto;padding:34px 20px 8px}
-  .badge{display:inline-block;padding:5px 12px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:13px}
-  h1{font-size:clamp(34px,6vw,58px);line-height:1.02;margin:14px 0 10px;letter-spacing:-.02em}
-  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  body{margin:0;color:var(--text);background:var(--bg);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{max-width:1180px;margin:0 auto;padding:30px 20px 8px;border-top:6px solid var(--red)}
+  .badge{display:inline-block;padding:4px 10px;border:1px solid var(--line);border-radius:3px;
+    background:var(--panel);color:var(--muted);font-size:13px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(34px,6vw,54px);
+    line-height:1.05;margin:14px 0 10px;font-weight:700}
+  h1 .grad{color:var(--red)}
   .sub{color:var(--muted);max-width:780px;font-size:17px;line-height:1.55}
   main{max-width:1180px;margin:0 auto;padding:18px 20px 46px;display:grid;grid-template-columns:1fr 1.35fr;gap:18px}
   @media(max-width:900px){main{grid-template-columns:1fr}}
-  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
-    border-radius:var(--radius);padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
-  .card h2{margin:0 0 6px;font-size:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;box-shadow:3px 3px 0 rgba(35,32,26,.08)}
+  .card h2{margin:0 0 6px;font-size:20px;font-family:Georgia,"Times New Roman",serif}
   .hint{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 14px}
-  textarea{width:100%;min-height:300px;resize:vertical;line-height:1.55;background:#10142f;
-    border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:15px}
+  textarea{width:100%;min-height:300px;resize:vertical;line-height:1.55;background:#fff;
+    border:1px solid var(--line);color:var(--text);border-radius:4px;padding:12px;font-size:15px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
-  button{appearance:none;border:1px solid var(--line);background:#252c63;color:var(--text);
-    padding:10px 16px;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600}
-  button:hover{filter:brightness(1.15)}
-  button.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));border:none;color:#14142b}
-  button.ghost{background:transparent}
-  select{background:#10142f;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:9px 11px;font-size:15px}
+  button{appearance:none;border:1px solid var(--text);background:var(--panel);color:var(--text);
+    padding:10px 16px;border-radius:4px;cursor:pointer;font-size:15px;font-weight:600}
+  button:hover{background:#efe7d2}
+  button.primary{background:var(--red);border-color:var(--red);color:#fff}
+  button.primary:hover{background:#a3351f}
+  button.ghost{background:transparent;border-color:var(--line)}
+  select{background:#fff;border:1px solid var(--line);color:var(--text);border-radius:4px;padding:9px 11px;font-size:15px}
   label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 16px}
-  .stat{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
-  .stat b{font-size:24px;display:block}.stat span{color:var(--muted);font-size:12px}
-  .task{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;background:rgba(255,255,255,.02)}
-  .task.overdue{border-color:var(--bad)} .task.soon{border-color:var(--accent)}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:4px;padding:12px;text-align:center}
+  .stat b{font-size:24px;display:block;font-family:Georgia,"Times New Roman",serif}
+  .stat span{color:var(--muted);font-size:12px}
+  .task{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:4px;
+    padding:14px 16px;margin-bottom:10px;background:#fff}
+  .task.overdue{border-left-color:var(--bad)} .task.soon{border-left-color:var(--accent)}
   .task.done{opacity:.55} .task.done .title{text-decoration:line-through}
   .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;letter-spacing:.04em}
-  .pill{padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .pill{padding:3px 9px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
   .pill.hot{color:var(--bad);border-color:var(--bad)} .pill.warm{color:var(--accent);border-color:var(--accent)}
   .pill.ok{color:var(--good);border-color:var(--good)}
   .title{font-size:18px;font-weight:650;margin:7px 0 5px;line-height:1.4}
   .steps{color:var(--muted);font-size:14px;line-height:1.65;margin:0;padding-left:18px}
-  .empty{color:var(--muted);border:1px dashed var(--line);border-radius:14px;padding:26px;text-align:center;line-height:1.6}
-  .undated{border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:rgba(255,184,107,.06)}
+  .empty{color:var(--muted);border:1px dashed var(--line);border-radius:4px;padding:26px;text-align:center;line-height:1.6}
+  .undated{border:1px solid var(--accent);border-radius:4px;padding:14px 16px;margin-bottom:14px;background:#fbf3df}
   .undated h3{margin:0 0 6px;font-size:15px;color:var(--accent)}
   .undated p{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 8px}
   .undated ul{color:var(--muted);font-size:14px;line-height:1.6;margin:0;padding-left:18px;word-break:break-word}
-  .plan{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:rgba(255,255,255,.02)}
-  .plan h3{margin:0 0 8px;font-size:16px}
+  .plan{border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:14px;background:#fff}
+  .plan h3{margin:0 0 8px;font-size:16px;font-family:Georgia,"Times New Roman",serif}
   .plan .warn{color:var(--accent);font-size:14px;line-height:1.55;margin:0 0 10px}
   .plan .ok-note{color:var(--good);font-size:14px;line-height:1.55;margin:0 0 10px}
   .day{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.55}
   .day:first-of-type{border-top:none}
-  .day .when{flex:0 0 92px;font-weight:700}
+  .day .when{flex:0 0 92px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .day .what{color:var(--muted)} .day .what b{color:var(--text);font-weight:600}
   footer{max-width:1180px;margin:0 auto;padding:0 20px 34px;color:var(--muted);font-size:13px;line-height:1.6}
 </style>
