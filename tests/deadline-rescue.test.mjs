@@ -302,4 +302,27 @@ assert.equal(iso(parseDate("Essay due next weekend", new Date(2027, 0, 3))), "20
 assert.equal(parseDate("每周末交周报", thu), null);
 assert.equal(parseDate("Journal every weekend", thu), null);
 
+// Bare ordinal days, ordinal-of-named-month, and start-of-month.
+// thu = Thursday 2026-12-31. A bare "by the 15th" means the next
+// 15th; months lacking the day are skipped, never clamped.
+assert.equal(iso(parseDate("Submit the form by the 15th", thu)), "2027-1-15");
+assert.equal(iso(parseDate("Submit the form by the 15th", new Date(2026, 11, 10))), "2026-12-15");
+assert.equal(iso(parseDate("Rent due on the 1st", thu)), "2027-1-1");
+assert.equal(iso(parseDate("Pay by the 31st", new Date(2027, 1, 1))), "2027-3-31"); // no Feb 31
+assert.equal(iso(parseDate("材料15号前交", thu)), "2027-1-15");
+assert.equal(iso(parseDate("论文15号截止", new Date(2026, 11, 10))), "2026-12-15");
+// The month name must not be dropped: "15th of January" is not the
+// bare next 15th when January is not the coming month.
+assert.equal(iso(parseDate("Essay due on the 15th of January", thu)), "2027-1-15");
+assert.equal(iso(parseDate("Essay due on the 3rd of February 2027", thu)), "2027-2-3");
+assert.equal(parseDate("Essay due on the 31st of February", thu), null);
+// Start of month mirrors end of month.
+assert.equal(iso(parseDate("Plan due by the start of next month", thu)), "2027-1-1");
+assert.equal(iso(parseDate("Plan due by the beginning of February", thu)), "2027-2-1");
+assert.equal(iso(parseDate("计划下月初交", thu)), "2027-1-1");
+assert.equal(iso(parseDate("计划2月初交", thu)), "2027-2-1");
+// Monthly rhythms still expand; the bare ordinal did not swallow them.
+assert.deepEqual([...expandLineDates("lab fee due on the 15th of every month", thu)].map(iso),
+  ["2027-1-15", "2027-2-15", "2027-3-15", "2027-4-15"]);
+
 console.log("All Deadline Rescue tests passed.");
