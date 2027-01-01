@@ -268,4 +268,21 @@ assert.equal(isLegacySample("1月12日交我自己的数学作业"), false);
 assert.equal(isLegacySample(SAMPLES.en), false);
 assert.equal(isLegacySample(""), false);
 
+// Hour-scale and same-day phrasing. thu = Thursday 2026-12-31.
+// Hour offsets anchor to start-of-day: never later than the real
+// deadline. Explicit dates/weekdays still win over EOD/tonight.
+assert.equal(iso(parseDate("Essay due tonight", thu)), "2026-12-31");
+assert.equal(iso(parseDate("今晚交作业", thu)), "2026-12-31");
+assert.equal(iso(parseDate("Submit by EOD", thu)), "2026-12-31");
+assert.equal(hm(parseDate("Submit by EOD", thu)), "23:59");
+assert.equal(iso(parseDate("Report due Friday EOD", thu)), "2027-1-1");
+assert.equal(hm(parseDate("Report due Friday EOD", thu)), "23:59");
+assert.equal(hm(parseDate("Report due Friday 5 pm EOD", thu)), "17:00");
+assert.equal(iso(parseDate("Quiz within 48 hours", thu)), "2027-1-2");
+assert.equal(iso(parseDate("Quiz in 3 hours", thu)), "2026-12-31");
+assert.equal(iso(parseDate("24小时内交作业", thu)), "2027-1-1");
+assert.equal(iso(parseDate("三小时后截止", thu)), "2026-12-31");
+assert.equal(iso(parseDate("Feedback in an hour", thu)), "2026-12-31");
+assert.equal(parseDate("Homework due sometime soon", thu), null);
+
 console.log("All Deadline Rescue tests passed.");
