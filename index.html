@@ -97,7 +97,7 @@
 <main>
   <section class="card">
     <h2 id="leftTitle">1 · Paste anything with dates</h2>
-    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "in 3 business days". Times like 23:59 and 11:59 PM are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
+    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
     <div class="row">
       <button class="primary" id="parseBtn">Rescue my deadlines</button>
@@ -168,7 +168,7 @@ const STRINGS = {
     langBtn: "Language: EN",
     sub: "Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher. Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps, and exports a calendar file. Nothing is uploaded — your courses stay on your device.",
     leftTitle: "1 · Paste anything with dates",
-    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "in 3 business days". Times like 23:59 and 11:59 PM are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
+    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
     inputLabel: "Syllabus text",
     parseBtn: "Rescue my deadlines",
     sampleBtn: "Load sample",
@@ -215,7 +215,7 @@ const STRINGS = {
     langBtn: "语言：中文",
     sub: "把整份课表、一堆作业通知、或和老师的聊天记录粘进来。Deadline Rescue 会找出每个截止日期、按紧急程度排序、把每项任务拆成今晚就能动手的步骤，并导出日历文件。所有内容都不上传，你的课程只留在你的设备上。",
     leftTitle: "1 · 粘贴任何带日期的内容",
-    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「15号前交」「下月初交」「大后天交」「今晚交」「24小时内交」「周末交」「三个工作日后交」。下午3点半、晚上11点59分这类时刻会保留，每周、每两周和每月任务（如「每月15号」「每月第一个周一」）展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
+    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「15号前交」「下月初交」「大后天交」「今晚交」「24小时内交」「周末交」「三个工作日后交」「下午三点一刻交」。下午3点半、晚上11点59分、差一刻五点这类时刻会保留，每周、每两周和每月任务（如「每月15号」「每月第一个周一」）展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
     inputLabel: "课表文本",
     parseBtn: "拯救我的截止日期",
     sampleBtn: "加载示例",
@@ -596,17 +596,46 @@ function parseDateOnly(line, today){
   return null;
 }
 // Time of day in the same line: 23:59, 11:59 PM, 9 am, 上午9点,
-// 下午3点半, 晚上11点59分. Returns {h, min} or null; invalid times
-// (25:00, 13 PM) are ignored rather than guessed.
+// 下午3点半, 晚上11点59分, and spoken clock forms ("half past three
+// in the afternoon", "quarter to five", 下午三点一刻, 差一刻五点).
+// Returns {h, min} or null; invalid times (25:00, 13 PM) are ignored
+// rather than guessed.
 function parseTime(line){
   let m;
-  if(m = line.match(/(凌晨|上午|早上|中午|下午|晚上|夜里|半夜|午夜)?\s*(\d{1,2})\s*点\s*(?:(\d{1,2})\s*分|(半))?/)){
-    let h = +m[2]; const min = m[4] ? 30 : +(m[3] ?? 0);
-    if(h > 23 || min > 59) return null;
-    const period = m[1];
+  const applyPeriod = (h, period) => {
     if((period === "下午" || period === "晚上" || period === "夜里" || period === "中午") && h < 12) h += 12;
     if((period === "上午" || period === "早上" || period === "凌晨" || period === "半夜" || period === "午夜") && h === 12) h = 0;
-    return {h, min};
+    return h;
+  };
+  const quarterMin = (half, one, three, two) =>
+    half ? 30 : one ? 15 : three ? 45 : two ? 30 : null;
+  // 差一刻五点 / 下午差5分五点: minutes before the named hour. The
+  // period applies to that hour (下午差一刻五点 = 16:45).
+  if(m = line.match(/(凌晨|上午|早上|中午|下午|晚上|夜里|半夜|午夜)?\s*差\s*(?:(一刻)|(\d{1,2})\s*分)\s*(十二|十一|十|一|二|两|三|四|五|六|七|八|九|\d{1,2})\s*点/)){
+    const before = m[2] ? 15 : +m[3];
+    const hourWord = {一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,十一:11,十二:12}[m[4]];
+    let h = hourWord ?? +m[4];
+    if(h > 23 || before < 1 || before > 59) return null;
+    h = applyPeriod(h, m[1]);
+    const total = ((h * 60 - before) % 1440 + 1440) % 1440;
+    return {h: Math.floor(total / 60), min: total % 60};
+  }
+  if(m = line.match(/(凌晨|上午|早上|中午|下午|晚上|夜里|半夜|午夜)?\s*(\d{1,2})\s*点\s*(?:(\d{1,2})\s*分|(半)|(一刻)|(三刻)|(两刻|二刻)|(整))?/)){
+    let h = +m[2];
+    const min = quarterMin(m[4], m[5], m[6], m[7]) ?? +(m[3] ?? 0);
+    if(h > 23 || min > 59) return null;
+    return {h: applyPeriod(h, m[1]), min};
+  }
+  // Chinese-numeral hours: 下午三点一刻, 三点半, 九点整, 晚上十一点三刻.
+  // A period or a minute marker is required, so a quantity like
+  // 一点材料 ("a little material") never becomes a 1:00 deadline.
+  if(m = line.match(/(凌晨|上午|早上|中午|下午|晚上|夜里|半夜|午夜)?\s*(十二|十一|十|一|二|两|三|四|五|六|七|八|九)\s*点\s*(?:(\d{1,2})\s*分|(半)|(一刻)|(三刻)|(两刻|二刻)|(整))?/)){
+    const min = quarterMin(m[4], m[5], m[6], m[7]) ?? (m[3] ? +m[3] : null);
+    if(m[1] || min !== null || m[8]){
+      const h = {一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,十一:11,十二:12}[m[2]];
+      if((min ?? 0) > 59) return null;
+      return {h: applyPeriod(h, m[1]), min: min ?? 0};
+    }
   }
   if(m = line.match(/\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?\b/i)){
     let h = +m[1]; const min = +(m[2] ?? 0);
@@ -617,6 +646,36 @@ function parseTime(line){
   }
   if(m = line.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/))
     return {h:+m[1], min:+m[2]};
+  // Spoken clock forms, the way teachers say them out loud: "half past
+  // three in the afternoon", "quarter to five", "ten past two",
+  // "three o'clock pm". Without am/pm or a part of day the hour is
+  // kept as written, same as a bare Chinese 三点半.
+  const HOUR_WORDS = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,
+    eight:8,nine:9,ten:10,eleven:11,twelve:12};
+  const spokenHour = (word, meridiem, partOfDay) => {
+    let h = HOUR_WORDS[word.toLowerCase()] ?? +word;
+    if(h < 1 || h > 12) return null;
+    const pm = meridiem ? meridiem.toLowerCase() === "p"
+      : partOfDay && partOfDay.toLowerCase() !== "morning";
+    if(pm && h < 12) h += 12;
+    if(!pm && (meridiem || partOfDay) && h === 12) h = 0;
+    return h;
+  };
+  if(m = line.match(/\b(half|quarter|five|ten|fifteen|twenty(?:[ -]five)?|\d{1,2})\s+(past|to)\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})(?:\s*([ap])\.?m\.?|\s+in\s+the\s+(morning|afternoon|evening)|\s+(tonight))?\b/i)){
+    const mins = {half:30,quarter:15,five:5,ten:10,fifteen:15,twenty:20,
+      "twenty five":25,"twenty-five":25}[m[1].toLowerCase()] ?? +m[1];
+    if(mins < 1 || mins > 59 || (m[2].toLowerCase() === "to" && m[1].toLowerCase() === "half"))
+      return null;
+    const h = spokenHour(m[3], m[4], m[5] || m[6]);
+    if(h === null) return null;
+    const total = ((h * 60 + (m[2].toLowerCase() === "to" ? -mins : mins)) % 1440 + 1440) % 1440;
+    return {h: Math.floor(total / 60), min: total % 60};
+  }
+  if(m = line.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d{1,2})\s+o['’]?clock(?:\s*([ap])\.?m\.?|\s+in\s+the\s+(morning|afternoon|evening)|\s+(tonight))?\b/i)){
+    const h = spokenHour(m[1], m[2], m[3] || m[4]);
+    if(h === null) return null;
+    return {h, min: 0};
+  }
   // Named times with no digits: "due Jan 12 at noon", "by midnight".
   // Checked last so an explicit clock time in the same line wins.
   if(/\b(?:eod|end\s+of\s+(?:the\s+)?day|close\s+of\s+business|cob)\b/i.test(line))

@@ -34,10 +34,12 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
   Friday), this week's Friday, and next week's Friday resolve to three
   different dates, and impossible dates like Feb 30 are rejected, not
   rolled over.
-- **Deadline times** — `23:59`, `11:59 PM`, and Chinese morning/afternoon/
-  evening clock forms are parsed and kept (invalid times like `25:00`
-  are ignored, not
-  guessed). Dates are stored in local time, so a 23:59 deadline never
+- **Deadline times** — `23:59`, `11:59 PM`, spoken clock forms
+  (`half past three in the afternoon`, `quarter to five`,
+  `three o'clock pm`), and Chinese clock forms (including numeral
+  hours and quarter hours) are parsed and kept (invalid times like
+  `25:00` are ignored, not guessed). Dates are stored in local time,
+  so a 23:59 deadline never
   shifts a day for UTC+8 users.
 - **Weekly rhythms** — weekly notices in either language (`lab report every Friday`) expand to
   their next 4 occurrences (time kept), so recurring work shows up in the
