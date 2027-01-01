@@ -97,7 +97,7 @@
 <main>
   <section class="card">
     <h2 id="leftTitle">1 · Paste anything with dates</h2>
-    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "due tonight", "within 48 hours". Times like 23:59 and 11:59 PM are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
+    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "due tonight", "within 48 hours", "due this weekend". Times like 23:59 and 11:59 PM are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
     <div class="row">
       <button class="primary" id="parseBtn">Rescue my deadlines</button>
@@ -168,7 +168,7 @@ const STRINGS = {
     langBtn: "Language: EN",
     sub: "Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher. Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps, and exports a calendar file. Nothing is uploaded — your courses stay on your device.",
     leftTitle: "1 · Paste anything with dates",
-    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "due tonight", "within 48 hours". Times like 23:59 and 11:59 PM are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
+    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "due tonight", "within 48 hours", "due this weekend". Times like 23:59 and 11:59 PM are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
     inputLabel: "Syllabus text",
     parseBtn: "Rescue my deadlines",
     sampleBtn: "Load sample",
@@ -215,7 +215,7 @@ const STRINGS = {
     langBtn: "语言：中文",
     sub: "把整份课表、一堆作业通知、或和老师的聊天记录粘进来。Deadline Rescue 会找出每个截止日期、按紧急程度排序、把每项任务拆成今晚就能动手的步骤，并导出日历文件。所有内容都不上传，你的课程只留在你的设备上。",
     leftTitle: "1 · 粘贴任何带日期的内容",
-    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「大后天交」「今晚交」「24小时内交」。下午3点半、晚上11点59分这类时刻会保留，每周、每两周和每月任务（如「每月15号」「每月第一个周一」）展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
+    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「大后天交」「今晚交」「24小时内交」「周末交」。下午3点半、晚上11点59分这类时刻会保留，每周、每两周和每月任务（如「每月15号」「每月第一个周一」）展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
     inputLabel: "课表文本",
     parseBtn: "拯救我的截止日期",
     sampleBtn: "加载示例",
@@ -469,6 +469,20 @@ function parseDateOnly(line, today){
   if(/tomorrow|明天/.test(line)) return addDays(today,1);
   if(/后天/.test(line)) return addDays(today,2);
   if(/\btoday\b|今天/.test(line)) return today;
+  // Weekend phrasing: "due this weekend" / "by the weekend" / 周末交
+  // lands on the coming Saturday (today itself when it is already
+  // Sunday, so the deadline never slips past the weekend);
+  // "next weekend" / 下周末 is the Saturday a week after that.
+  // "End of week" means the coming Friday, today included.
+  if(/每\s*个?\s*周末|\bevery\s+weekend\b/i.test(line)) return null; // rhythm, not one date: flag it
+  const satThisWeek = addDays(today, today.getDay() === 0 ? -1 : 6 - today.getDay());
+  if(/\bnext\s+weekend\b/i.test(line) || /下个?周末/.test(line))
+    return addDays(satThisWeek, 7);
+  if(/\b(?:this\s+weekend|by\s+the\s+weekend|over\s+the\s+weekend|the\s+weekend)\b/i.test(line) ||
+     /(?:本|这|这个)周末|周末/.test(line))
+    return today.getDay() === 0 ? today : satThisWeek;
+  if(/\bend\s+of\s+(?:the\s+)?week\b/i.test(line))
+    return addDays(today, (5 - today.getDay() + 7) % 7);
   // Weekday phrases. Semantics matter:
   //   周五 / Friday        -> the coming occurrence (today counts)
   //   本周五 / this Friday -> this calendar week's day (may already be past)
