@@ -121,7 +121,7 @@ assert.equal(getTasks()[0].done, true, "check-off survives re-parse");
 // Weekly notices expand to the next 4 occurrences, time kept.
 assert.deepEqual([...expandLineDates("每周五晚上11点59分交实验周报", thu).map(localISO)],
   ["2027-01-01T23:59","2027-01-08T23:59","2027-01-15T23:59","2027-01-22T23:59"]);
-assert.deepEqual([...expandLineDates("lab report every Friday", thu).map(iso)],
+assert.deepEqual([...[...expandLineDates("lab report every Friday", thu)].map(iso)],
   ["2027-1-1","2027-1-8","2027-1-15","2027-1-22"]);
 assert.equal(expandLineDates("weekly meeting Jan 12, 2027", thu).length, 1,
   "explicit date wins over weekly expansion");
@@ -184,6 +184,22 @@ assert.equal(iso(expandLineDates("reading response every Wed", thu)[0]), "2027-1
 assert.equal(iso(parseDate("Essay due day after tomorrow", thu)), "2027-1-2");
 assert.equal(iso(parseDate("后天交作业", thu)), "2027-1-2");
 assert.equal(iso(parseDate("大后天交作业", thu)), "2027-1-3");
+
+// Every-other-week rhythms expand 14 days apart, not weekly.
+// thu = Thursday 2026-12-31, so the coming Friday is 2027-01-01.
+assert.deepEqual([...expandLineDates("lab report every other Friday", thu)].map(iso),
+  ["2027-1-1", "2027-1-15", "2027-1-29", "2027-2-12"]);
+assert.deepEqual([...expandLineDates("reading response every other Wed", thu)].map(iso),
+  ["2027-1-6", "2027-1-20", "2027-2-3", "2027-2-17"]);
+assert.deepEqual([...expandLineDates("biweekly lab on Friday", thu)].map(iso),
+  ["2027-1-1", "2027-1-15", "2027-1-29", "2027-2-12"]);
+assert.deepEqual([...expandLineDates("每两周周五交实验报告", thu)].map(iso),
+  ["2027-1-1", "2027-1-15", "2027-1-29", "2027-2-12"]);
+assert.deepEqual([...expandLineDates("每隔一周周五交周报", thu)].map(iso),
+  ["2027-1-1", "2027-1-15", "2027-1-29", "2027-2-12"]);
+// Plain weekly still expands 7 days apart (no regression).
+assert.deepEqual([...expandLineDates("lab report every Friday", thu)].map(iso),
+  ["2027-1-1", "2027-1-8", "2027-1-15", "2027-1-22"]);
 
 // Bilingual UI: default English, each mode one pure language. The English
 // dictionary and sample must contain zero CJK characters; the Chinese
