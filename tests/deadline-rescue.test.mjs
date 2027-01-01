@@ -339,4 +339,26 @@ assert.equal(iso(parseDate("下一个工作日交表", new Date(2027, 0, 1))), "
 // Plain calendar days are unchanged by the business-day rules.
 assert.equal(iso(parseDate("Homework due in 3 days", thu)), "2027-1-3");
 
+// Spoken clock forms. thu = Thursday 2026-12-31. English "past/to"
+// and "o'clock" keep the written hour without am/pm or a part of
+// day; Chinese numeral hours need a period or minute marker so a
+// quantity like 一点材料 never becomes a 1:00 deadline.
+assert.equal(hm(parseDate("Essay due Friday half past three in the afternoon", thu)), "15:30");
+assert.equal(hm(parseDate("Quiz Friday quarter to five", thu)), "4:45");
+assert.equal(hm(parseDate("Quiz Friday quarter to five pm", thu)), "16:45");
+assert.equal(hm(parseDate("Lab Friday ten past two", thu)), "2:10");
+assert.equal(hm(parseDate("Lab Friday twenty-five to six in the evening", thu)), "17:35");
+assert.equal(hm(parseDate("Meeting Friday three o'clock pm", thu)), "15:00");
+assert.equal(hm(parseDate("Meeting Friday twelve o'clock", thu)), "12:00");
+assert.equal(hm(parseDate("Meeting Friday half past twelve am", thu)), "0:30");
+assert.equal(hm(parseDate("作业周五下午三点一刻交", thu)), "15:15");
+assert.equal(hm(parseDate("作业周五三点半交", thu)), "3:30");
+assert.equal(hm(parseDate("考试周五上午九点整", thu)), "9:00");
+assert.equal(hm(parseDate("报告周五晚上十一点三刻交", thu)), "23:45");
+assert.equal(hm(parseDate("材料周五下午差一刻五点交", thu)), "16:45");
+assert.equal(hm(parseDate("材料周五差5分五点交", thu)), "4:55");
+assert.equal(hm(parseDate("实验报告周五3点一刻交", thu)), "3:15");
+assert.equal(parseTime("周五带一点材料来"), null);
+assert.equal(parseTime("Essay due Friday half to three"), null);
+
 console.log("All Deadline Rescue tests passed.");
