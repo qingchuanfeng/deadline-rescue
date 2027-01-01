@@ -285,4 +285,21 @@ assert.equal(iso(parseDate("三小时后截止", thu)), "2026-12-31");
 assert.equal(iso(parseDate("Feedback in an hour", thu)), "2026-12-31");
 assert.equal(parseDate("Homework due sometime soon", thu), null);
 
+// Weekend and end-of-week phrasing. thu = Thursday 2026-12-31, so
+// this weekend's Saturday is 2027-01-02 and end of week is Friday.
+assert.equal(iso(parseDate("Essay due this weekend", thu)), "2027-1-2");
+assert.equal(iso(parseDate("Submit by the weekend", thu)), "2027-1-2");
+assert.equal(iso(parseDate("周末交实验报告", thu)), "2027-1-2");
+assert.equal(iso(parseDate("Report due next weekend", thu)), "2027-1-9");
+assert.equal(iso(parseDate("下周末交总结", thu)), "2027-1-9");
+assert.equal(iso(parseDate("Wrap up by end of week", thu)), "2027-1-1");
+assert.equal(iso(parseDate("Wrap up by end of the week", new Date(2027, 0, 1))), "2027-1-1"); // Friday itself
+// Already Sunday: "this weekend" is today, never next Saturday;
+// "next weekend" is the Saturday six days out.
+assert.equal(iso(parseDate("Essay due this weekend", new Date(2027, 0, 3))), "2027-1-3");
+assert.equal(iso(parseDate("Essay due next weekend", new Date(2027, 0, 3))), "2027-1-9");
+// A weekly-weekend rhythm is not a single date: flagged, not guessed.
+assert.equal(parseDate("每周末交周报", thu), null);
+assert.equal(parseDate("Journal every weekend", thu), null);
+
 console.log("All Deadline Rescue tests passed.");
