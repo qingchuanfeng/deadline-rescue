@@ -171,6 +171,20 @@ assert.equal(iso(parseDate("两个月后交总结", thu)), "2027-2-28");
 assert.equal(iso(parseDate("一个月后考试", new Date(2027, 0, 15))), "2027-2-15");
 assert.equal(parseDate("下个月31号交报告", new Date(2027, 0, 10)), null); // Feb has no 31st
 
+// Abbreviated weekdays as syllabi write them; all-caps acronyms are
+// not weekdays. thu = Thursday 2026-12-31.
+assert.equal(iso(parseDate("HW due Fri", thu)), "2027-1-1");
+assert.equal(iso(parseDate("lab report due Mon 11:59pm", thu)), "2027-1-4");
+assert.equal(iso(parseDate("quiz next Tue", thu)), "2027-1-5");
+assert.equal(iso(parseDate("quiz next Thu", thu)), "2027-1-7"); // today is Thu: +7
+assert.equal(parseDate("SAT exam prep session", thu), null);
+assert.equal(expandLineDates("reading response every Wed", thu).length, 4);
+assert.equal(iso(expandLineDates("reading response every Wed", thu)[0]), "2027-1-6");
+// Day-after phrasing in both languages.
+assert.equal(iso(parseDate("Essay due day after tomorrow", thu)), "2027-1-2");
+assert.equal(iso(parseDate("后天交作业", thu)), "2027-1-2");
+assert.equal(iso(parseDate("大后天交作业", thu)), "2027-1-3");
+
 // Bilingual UI: default English, each mode one pure language. The English
 // dictionary and sample must contain zero CJK characters; the Chinese
 // sample must parse fully (parser rules unchanged in both modes).
