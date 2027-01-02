@@ -16,7 +16,9 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
   course notices alike: `Essay due Jan 12, 2027`, `2027-01-20 final exam`,
   `01/15/2027 lab report` (US numeric dates need an explicit year, so
   `chapter 3/4` never becomes a deadline), `next Friday quiz`,
-  `in 5 days`, plus Chinese month/day, weekday, and relative-day forms.
+  `in 5 days`, month-third forms (`early January`, `mid-January`,
+  `late February` resolve to the 10th / 20th / month end), plus Chinese
+  month/day, weekday, and relative-day forms.
 - **Urgency sorting** — overdue and due-soon tasks are flagged; a dashboard
   shows how many deadlines land within 7 days and the estimated study
   hours per day needed to clear them.

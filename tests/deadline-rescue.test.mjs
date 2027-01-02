@@ -386,4 +386,26 @@ assert.deepEqual([...expandLineDates("Daily report due tomorrow", thu)].map(iso)
 assert.deepEqual([...expandLineDates("Daily report due Friday", thu)].map(iso),
   ["2027-1-1"]);
 
+// Month thirds. thu = Thursday 2026-12-31. A third resolves to its
+// last day (10th / 20th / month end); generic mid-month is the 15th.
+assert.equal(iso(parseDate("Essay due early January", thu)), "2027-1-10");
+assert.equal(iso(parseDate("Essay due mid-January", thu)), "2027-1-20");
+assert.equal(iso(parseDate("Essay due in late January", thu)), "2027-1-31");
+assert.equal(iso(parseDate("Report due late February 2028", thu)), "2028-2-29"); // leap year
+assert.equal(iso(parseDate("Report due by the middle of February", thu)), "2027-2-20");
+assert.equal(iso(parseDate("Plan due early next month", thu)), "2027-1-10");
+assert.equal(iso(parseDate("Plan due late this month", thu)), "2026-12-31");
+assert.equal(iso(parseDate("Plan due mid-month", thu)), "2026-12-15");
+assert.equal(iso(parseDate("Plan due by the middle of next month", thu)), "2027-1-15");
+assert.equal(iso(parseDate("论文1月上旬交", thu)), "2027-1-10");
+assert.equal(iso(parseDate("论文1月中旬交", thu)), "2027-1-20");
+assert.equal(iso(parseDate("论文2月下旬交", thu)), "2027-2-28");
+assert.equal(iso(parseDate("计划下个月中旬交", thu)), "2027-1-20");
+assert.equal(iso(parseDate("计划本月下旬交", thu)), "2026-12-31");
+assert.equal(iso(parseDate("计划月中交", thu)), "2026-12-15");
+assert.equal(iso(parseDate("计划下个月中交", thu)), "2027-1-15");
+assert.equal(parseDate("论文13月上旬交", thu), null);
+// Explicit dates still win over a third mentioned in passing.
+assert.equal(iso(parseDate("Essay due Jan 12, not mid-January", thu)), "2027-1-12");
+
 console.log("All Deadline Rescue tests passed.");

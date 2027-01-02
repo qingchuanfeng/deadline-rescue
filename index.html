@@ -97,7 +97,7 @@
 <main>
   <section class="card">
     <h2 id="leftTitle">1 · Paste anything with dates</h2>
-    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "daily check-in", "every weekday", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, daily, weekday, weekend, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
+    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "mid-January", "due tonight", "within 48 hours", "due this weekend", "daily check-in", "every weekday", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, daily, weekday, weekend, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
     <div class="row">
       <button class="primary" id="parseBtn">Rescue my deadlines</button>
@@ -168,7 +168,7 @@ const STRINGS = {
     langBtn: "Language: EN",
     sub: "Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher. Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps, and exports a calendar file. Nothing is uploaded — your courses stay on your device.",
     leftTitle: "1 · Paste anything with dates",
-    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "daily check-in", "every weekday", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, daily, weekday, weekend, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
+    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "mid-January", "due tonight", "within 48 hours", "due this weekend", "daily check-in", "every weekday", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, daily, weekday, weekend, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
     inputLabel: "Syllabus text",
     parseBtn: "Rescue my deadlines",
     sampleBtn: "Load sample",
@@ -215,7 +215,7 @@ const STRINGS = {
     langBtn: "语言：中文",
     sub: "把整份课表、一堆作业通知、或和老师的聊天记录粘进来。Deadline Rescue 会找出每个截止日期、按紧急程度排序、把每项任务拆成今晚就能动手的步骤，并导出日历文件。所有内容都不上传，你的课程只留在你的设备上。",
     leftTitle: "1 · 粘贴任何带日期的内容",
-    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「15号前交」「下月初交」「大后天交」「今晚交」「24小时内交」「周末交」「每天打卡」「每个工作日交日报」「三个工作日后交」「下午三点一刻交」。下午3点半、晚上11点59分、差一刻五点这类时刻会保留，每天、每个工作日、每周末、每周、每两周和每月任务（如「每月15号」「每月第一个周一」）展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
+    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「15号前交」「下月初交」「1月中旬交」「大后天交」「今晚交」「24小时内交」「周末交」「每天打卡」「每个工作日交日报」「三个工作日后交」「下午三点一刻交」。下午3点半、晚上11点59分、差一刻五点这类时刻会保留，每天、每个工作日、每周末、每周、每两周和每月任务（如「每月15号」「每月第一个周一」）展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
     inputLabel: "课表文本",
     parseBtn: "拯救我的截止日期",
     sampleBtn: "加载示例",
@@ -456,6 +456,51 @@ function parseDateOnly(line, today){
   if(/\b(?:start|beginning)\s+of\s+(?:this\s+|the\s+)?month\b/i.test(line) ||
      /(?:本|这个)月\s*初|月初/.test(line))
     return new Date(today.getFullYear(), today.getMonth(), 1);
+  // Month thirds, the way school notices actually schedule things:
+  // "due early January", "mid-January", "late February", "1月中旬交",
+  // "下个月下旬". A third resolves to its last day (10th / 20th /
+  // month end, leap years included) — the latest moment still inside
+  // the named stretch, same convention as "due this weekend" landing
+  // on Saturday. Generic "mid-month" / 月中 is the 15th, mirroring
+  // 月初 (1st) and 月底 (month end).
+  const thirdDay = (y, month, part) =>
+    part === "early" ? new Date(y, month, 10)
+    : part === "mid" ? new Date(y, month, 20)
+    : new Date(y, month + 1, 0);
+  if(m = line.match(/\b(early|mid|late)[-\s]+(?:in\s+)?(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?(?:\s+(20\d{2}))?/i) ||
+     (m = line.match(/\bmiddle\s+of\s+(january|february|march|april|may|june|july|august|september|october|november|december)(?:\s+(20\d{2}))?/i))){
+    const part = m.length === 4 ? m[1].toLowerCase() : "mid";
+    const month = MONTHS[(m.length === 4 ? m[2] : m[1]).toLowerCase()];
+    const yearText = m.length === 4 ? m[3] : m[2];
+    let y = yearText ? +yearText : today.getFullYear();
+    if(!yearText && thirdDay(y, month, part) < addDays(today, -30)) y += 1;
+    return thirdDay(y, month, part);
+  }
+  if(m = line.match(/(\d{1,2})\s*月\s*(上旬|中旬|下旬)/)){
+    const month = +m[1] - 1;
+    if(month < 0 || month > 11) return null;
+    const part = {上旬:"early", 中旬:"mid", 下旬:"late"}[m[2]];
+    let y = today.getFullYear();
+    if(thirdDay(y, month, part) < addDays(today, -30)) y += 1;
+    return thirdDay(y, month, part);
+  }
+  if(m = line.match(/\b(early|mid|late)[-\s]+(next|this)\s+month\b/i))
+    return thirdDay(today.getFullYear(), today.getMonth() + (m[2].toLowerCase() === "next" ? 1 : 0), m[1].toLowerCase());
+  if(m = line.match(/(下个?月|本月|这个月)\s*(上旬|中旬|下旬)/))
+    return thirdDay(today.getFullYear(),
+      today.getMonth() + (m[1].startsWith("下") ? 1 : 0),
+      {上旬:"early", 中旬:"mid", 下旬:"late"}[m[2]]);
+  if(/\bmid[-\s]?month\b/i.test(line) ||
+     /\bmiddle\s+of\s+(?:this\s+|the\s+)?month\b/i.test(line))
+    return new Date(today.getFullYear(), today.getMonth(), 15);
+  if(/\bmiddle\s+of\s+next\s+month\b/i.test(line))
+    return new Date(today.getFullYear(), today.getMonth() + 1, 15);
+  if(/月\s*中旬/.test(line))
+    return thirdDay(today.getFullYear(), today.getMonth(), "mid");
+  if(/下个?月\s*中(?!旬)/.test(line))
+    return new Date(today.getFullYear(), today.getMonth() + 1, 15);
+  if(/(?:本|这个)?月\s*中(?!旬)/.test(line))
+    return new Date(today.getFullYear(), today.getMonth(), 15);
   // Business-day deadlines, the way offices and registrars phrase
   // them: "in 3 business days", "within 5 working days",
   // "三个工作日后交", "下一个工作日". Weekends do not count: from
