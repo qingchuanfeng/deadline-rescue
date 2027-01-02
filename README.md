@@ -1,9 +1,10 @@
 # Deadline Rescue
 
-Paste a syllabus, assignment notices, or a teacher's chat log — Deadline Rescue
-finds every due date, sorts the panic, breaks each task into tonight-sized
-steps, and exports a calendar file. Everything runs locally in the browser;
-no account, no server, no uploads.
+Never miss a deadline hiding in your syllabus. Paste a syllabus, assignment
+notices, or a teacher's chat log and get every due date found, sorted by
+urgency, and spread into a daily plan that fits the hours you really have,
+with a calendar export. Everything runs locally in the browser; no account,
+no server, no uploads.
 
 Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/University division.
 

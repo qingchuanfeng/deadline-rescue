@@ -11,90 +11,118 @@
     --fill:rgba(120,120,128,.12);--radius:20px;
     --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Arial,sans-serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --ease:cubic-bezier(.28,.11,.32,1)}
+    --ease:cubic-bezier(0.22,1,0.36,1)}
   @media(prefers-color-scheme:dark){:root{--bg:#000;--panel:#1c1c1e;--text:#f5f5f7;
     --muted:#a1a1a6;--tint:#2997ff;--line:rgba(84,84,88,.45);--fill:rgba(120,120,128,.24)}}
   *{box-sizing:border-box}
   body{margin:0;color:var(--text);background:var(--bg);font-family:var(--font);
     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  p,li{text-wrap:pretty} h1,h2,h3{text-wrap:balance}
   button{appearance:none;border:0;background:var(--fill);color:var(--tint);
-    padding:11px 20px;border-radius:980px;cursor:pointer;font:inherit;font-size:15px;
-    font-weight:600;min-height:44px;transition:opacity .2s var(--ease),transform .2s var(--ease)}
-  button:hover{opacity:.85} button:active{transform:scale(.97);opacity:.75}
+    padding:12px 24px;border-radius:980px;cursor:pointer;font:inherit;font-size:16px;
+    line-height:24px;font-weight:600;min-height:48px;
+    transition:opacity .3s var(--ease),transform .3s var(--ease)}
+  button:hover{opacity:.88;transform:translateY(-2px)}
+  button:active{transform:scale(.98);opacity:.78}
+  button:focus-visible,select:focus-visible,a:focus-visible{
+    outline:3px solid var(--tint);outline-offset:2px}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  header,main,.benefits-wrap{animation:rise .6s var(--ease) both}
+  .benefits-wrap{animation-delay:.08s} main{animation-delay:.16s}
   button:disabled{opacity:.4;cursor:default;transform:none}
   button.primary{background:var(--tint);color:#fff}
   button.ghost{background:var(--fill);color:var(--tint)}
   textarea{width:100%;resize:vertical;line-height:1.55;background:var(--bg);
-    border:0;color:var(--text);border-radius:14px;padding:14px 16px;font-size:15px;
+    border:0;color:var(--text);border-radius:16px;padding:16px;font-size:14px;line-height:20px;
     font-family:var(--mono);outline:none}
-  textarea:focus{box-shadow:0 0 0 4px rgba(0,113,227,.25)}
-  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  textarea:focus-visible{outline:3px solid var(--tint);outline-offset:2px}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}button:hover,.cta:hover{transform:none}}
 
-  header{max-width:1100px;margin:0 auto;padding:64px 24px 10px;text-align:center}
-  .badge{display:inline-block;padding:5px 12px;border-radius:980px;background:var(--fill);
-    color:var(--muted);font-size:13px;font-weight:600}
-  #langBtn{float:right;min-height:36px;padding:7px 16px;font-size:14px}
-  h1{font-size:clamp(44px,7vw,72px);line-height:1.05;margin:20px 0 14px;font-weight:700;
-    letter-spacing:-.022em}
-  h1 .grad{color:var(--tint)}
-  .sub{color:var(--muted);max-width:720px;margin:0 auto;font-size:19px;line-height:1.5;
-    letter-spacing:-.01em}
-  main{max-width:1100px;margin:0 auto;padding:36px 24px 56px;display:grid;
-    grid-template-columns:1fr 1.35fr;gap:20px;align-items:start}
-  @media(max-width:900px){main{grid-template-columns:1fr}header{padding-top:44px}}
-  .card{background:var(--panel);border-radius:var(--radius);padding:28px;
+  header{max-width:1100px;margin:0 auto;padding:64px 24px 32px;text-align:center}
+  .badge{display:inline-block;padding:4px 12px;border-radius:980px;background:var(--fill);
+    color:var(--muted);font-size:14px;line-height:20px;font-weight:600}
+  #langBtn{float:right;min-height:48px;padding:8px 16px;font-size:14px;line-height:20px}
+  h1{max-width:680px;font-size:48px;line-height:48px;margin:24px auto 16px;
+    font-weight:600;letter-spacing:-.022em}
+  @media(min-width:768px){h1{font-size:60px;line-height:60px}}
+  .sub{color:var(--muted);max-width:680px;margin:0 auto 24px;font-size:20px;
+    line-height:28px;letter-spacing:-.01em}
+  .cta{display:inline-flex;align-items:center;justify-content:center;background:var(--tint);
+    color:#fff;text-decoration:none;padding:12px 32px;border-radius:980px;min-height:48px;
+    font-size:16px;line-height:24px;font-weight:600;
+    transition:transform .3s var(--ease),opacity .3s var(--ease)}
+  .cta:hover{opacity:.88;transform:translateY(-2px)} .cta:active{transform:scale(.98);opacity:.8}
+  .benefits-wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+  .benefits{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+  @media(min-width:768px){.benefits{grid-template-columns:repeat(3,1fr)}}
+  .benefits li{background:var(--panel);border-radius:var(--radius);padding:24px;
+    color:var(--muted);font-size:14px;line-height:20px;box-shadow:0 4px 24px rgba(0,0,0,.05)}
+  .benefits strong{display:block;margin:0 0 8px;color:var(--text);
+    font-size:16px;line-height:24px;font-weight:600}
+  main{max-width:1100px;margin:0 auto;padding:32px 24px 64px;display:grid;
+    grid-template-columns:1fr 1.35fr;gap:24px;align-items:start}
+  @media(max-width:900px){main{grid-template-columns:1fr;padding:24px 16px 48px}header{padding:48px 16px 24px}.benefits-wrap{padding:0 16px}}
+  .card{background:var(--panel);border-radius:var(--radius);padding:24px;
     box-shadow:0 4px 24px rgba(0,0,0,.05)}
-  .card h2{margin:0 0 8px;font-size:22px;font-weight:700;letter-spacing:-.015em}
-  .hint{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 16px}
+  .card h2{margin:0 0 8px;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.015em}
+  .hint{color:var(--muted);font-size:14px;line-height:20px;margin:0 0 16px}
   textarea{min-height:300px}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
   select{background:var(--fill);border:0;color:var(--text);border-radius:980px;
-    padding:10px 14px;font:inherit;font-size:15px;min-height:44px}
+    padding:12px 16px;font:inherit;font-size:16px;line-height:24px;min-height:48px}
   label{font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:center}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 0 18px}
-  .stat{background:var(--bg);border-radius:16px;padding:16px 10px;text-align:center}
-  .stat b{font-size:30px;display:block;font-weight:700;letter-spacing:-.02em}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 16px}
+  .stat{background:var(--bg);border-radius:16px;padding:16px 8px;text-align:center}
+  .stat b{font-size:30px;line-height:36px;display:block;font-weight:600;letter-spacing:-.02em}
   .stat span{color:var(--muted);font-size:12px}
-  .task{border-radius:16px;padding:16px 18px;margin-bottom:12px;background:var(--bg)}
+  .task{border-radius:16px;padding:16px;margin-bottom:12px;background:var(--bg)}
   .task.overdue{box-shadow:inset 3px 0 0 var(--red)}
   .task.soon{box-shadow:inset 3px 0 0 var(--orange)}
   .task.done{opacity:.5}.task.done .title{text-decoration:line-through}
   .meta{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:600}
   .pill{padding:4px 10px;border-radius:980px;background:var(--fill);color:var(--muted)}
   .pill.hot{color:var(--red)}.pill.warm{color:var(--orange)}.pill.ok{color:var(--green)}
-  .title{font-size:17px;font-weight:600;margin:9px 0 5px;line-height:1.4;letter-spacing:-.01em}
-  .steps{color:var(--muted);font-size:14px;line-height:1.65;margin:0;padding-left:18px}
-  .empty{color:var(--muted);border-radius:16px;background:var(--bg);padding:28px;
-    text-align:center;line-height:1.6}
-  .undated{border-radius:16px;padding:16px 18px;margin-bottom:14px;
+  .title{font-size:18px;line-height:28px;font-weight:600;margin:8px 0 4px;letter-spacing:-.01em}
+  .steps{color:var(--muted);font-size:14px;line-height:20px;margin:0;padding-left:24px}
+  .empty{color:var(--muted);border-radius:16px;background:var(--bg);padding:24px;
+    text-align:center;font-size:16px;line-height:24px}
+  .undated{border-radius:16px;padding:16px;margin-bottom:12px;
     background:rgba(255,149,0,.1)}
   .undated h3{margin:0 0 6px;font-size:15px;color:var(--orange)}
   .undated p{color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 8px}
   .undated ul{color:var(--muted);font-size:14px;line-height:1.6;margin:0;
     padding-left:18px;word-break:break-word}
-  .plan{border-radius:16px;padding:16px 18px;margin-bottom:14px;background:var(--bg)}
-  .plan h3{margin:0 0 8px;font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .plan{border-radius:16px;padding:16px;margin-bottom:12px;background:var(--bg)}
+  .plan h3{margin:0 0 8px;font-size:18px;line-height:28px;font-weight:600;letter-spacing:-.01em}
   .plan .warn{color:var(--orange);font-size:14px;line-height:1.55;margin:0 0 10px}
   .plan .ok-note{color:var(--green);font-size:14px;line-height:1.55;margin:0 0 10px}
-  .day{display:flex;gap:14px;padding:9px 0;border-top:.5px solid var(--line);
+  .day{display:flex;gap:16px;padding:12px 0;border-top:.5px solid var(--line);
     font-size:14px;line-height:1.55}
   .day:first-of-type{border-top:none}
-  .day .when{flex:0 0 92px;font-weight:600;font-family:var(--mono)}
+  .day .when{flex:0 0 96px;font-weight:600;font-family:var(--mono)}
   .day .what{color:var(--muted)}.day .what b{color:var(--text);font-weight:600}
-  footer{max-width:1100px;margin:0 auto;padding:0 24px 40px;color:var(--muted);
-    font-size:13px;line-height:1.6;text-align:center}
+  footer{max-width:1100px;margin:0 auto;padding:0 24px 48px;color:var(--muted);
+    font-size:14px;line-height:20px;text-align:center}
 </style>
 </head>
 <body>
 <header>
   <span class="badge" id="badge">Tech for Student Life · runs 100% in your browser</span>
   <button class="ghost" id="langBtn" style="float:right">Language: EN</button>
-  <h1>Deadline <span class="grad">Rescue</span></h1>
-  <p class="sub" id="sub">Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher.
-  Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps,
-  and exports a calendar file. Nothing is uploaded — your courses stay on your device.</p>
+  <h1 id="heroTitle">Never miss a deadline hiding in your syllabus.</h1>
+  <p class="sub" id="sub">Paste a syllabus, assignment notices, or a chat log with your teacher.
+  Deadline Rescue finds every due date, sorts what matters first, and turns it into a daily plan
+  you can actually finish. Nothing is uploaded.</p>
+  <a class="cta" id="heroCta" href="#planner">Rescue my deadlines</a>
 </header>
-<main>
+<section class="benefits-wrap" aria-label="Benefits">
+  <ul class="benefits">
+    <li><strong id="ben1Title">Every date, found</strong><span id="ben1Body">English and Chinese notices, weekly rhythms, and spoken times are read for you. Lines it cannot read are flagged, never dropped.</span></li>
+    <li><strong id="ben2Title">A plan that fits your day</strong><span id="ben2Body">Tasks are sorted by urgency and spread across the hours you really have, with a warning when the work will not fit.</span></li>
+    <li><strong id="ben3Title">Private by design</strong><span id="ben3Body">No account, no server, no tracking. Your courses stay on your device, and the plan exports to your calendar.</span></li>
+  </ul>
+</section>
+<main id="planner">
   <section class="card">
     <h2 id="leftTitle">1 · Paste anything with dates</h2>
     <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "mid-January", "due tonight", "within 48 hours", "due this weekend", "daily check-in", "every weekday", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, daily, weekday, weekend, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
@@ -166,7 +194,15 @@ const STRINGS = {
     title: "Deadline Rescue — paste a syllabus, get a plan",
     badge: "Tech for Student Life · runs 100% in your browser",
     langBtn: "Language: EN",
-    sub: "Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher. Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps, and exports a calendar file. Nothing is uploaded — your courses stay on your device.",
+    heroTitle: "Never miss a deadline hiding in your syllabus.",
+    heroCta: "Rescue my deadlines",
+    ben1Title: "Every date, found",
+    ben1Body: "English and Chinese notices, weekly rhythms, and spoken times are read for you. Lines it cannot read are flagged, never dropped.",
+    ben2Title: "A plan that fits your day",
+    ben2Body: "Tasks are sorted by urgency and spread across the hours you really have, with a warning when the work will not fit.",
+    ben3Title: "Private by design",
+    ben3Body: "No account, no server, no tracking. Your courses stay on your device, and the plan exports to your calendar.",
+    sub: "Paste a syllabus, assignment notices, or a chat log with your teacher. Deadline Rescue finds every due date, sorts what matters first, and turns it into a daily plan you can actually finish. Nothing is uploaded.",
     leftTitle: "1 · Paste anything with dates",
     leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "mid-January", "due tonight", "within 48 hours", "due this weekend", "daily check-in", "every weekday", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, daily, weekday, weekend, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
     inputLabel: "Syllabus text",
@@ -213,7 +249,15 @@ const STRINGS = {
     title: "Deadline Rescue——粘贴课表，生成计划",
     badge: "学生生活科技 · 全部在浏览器本地运行",
     langBtn: "语言：中文",
-    sub: "把整份课表、一堆作业通知、或和老师的聊天记录粘进来。Deadline Rescue 会找出每个截止日期、按紧急程度排序、把每项任务拆成今晚就能动手的步骤，并导出日历文件。所有内容都不上传，你的课程只留在你的设备上。",
+    heroTitle: "别再漏掉藏在课表里的截止日期。",
+    heroCta: "拯救我的截止日期",
+    ben1Title: "每个日期都找出来",
+    ben1Body: "中英文通知、每周节奏和口头时刻都能读懂。读不出的行会点名提示，绝不悄悄丢掉。",
+    ben2Title: "贴合你时间的计划",
+    ben2Body: "任务按紧急程度排序，摊到你真正有的时间里；赶不完时会提前提醒你。",
+    ben3Title: "隐私优先",
+    ben3Body: "无账号、无服务器、无追踪。你的课程只留在你的设备上，计划可导出到日历。",
+    sub: "把课表、作业通知或和老师的聊天记录粘进来。Deadline Rescue 会找出每个截止日期、按重要程度排序，变成你真能做完的每日计划。所有内容都不上传。",
     leftTitle: "1 · 粘贴任何带日期的内容",
     leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「15号前交」「下月初交」「1月中旬交」「大后天交」「今晚交」「24小时内交」「周末交」「每天打卡」「每个工作日交日报」「三个工作日后交」「下午三点一刻交」。下午3点半、晚上11点59分、差一刻五点这类时刻会保留，每天、每个工作日、每周末、每周、每两周和每月任务（如「每月15号」「每月第一个周一」）展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
     inputLabel: "课表文本",
@@ -274,7 +318,7 @@ function applyLanguage(){
   const s = S();
   if(document.documentElement) document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   document.title = s.title;
-  for(const id of ["badge","langBtn","sub","leftTitle","leftHint","parseBtn","sampleBtn",
+  for(const id of ["badge","langBtn","heroTitle","heroCta","ben1Title","ben1Body","ben2Title","ben2Body","ben3Title","ben3Body","sub","leftTitle","leftHint","parseBtn","sampleBtn",
       "hoursLabel","rightTitle","rightHint","statTotalLabel","statWeekLabel",
       "statLoadLabel","icsBtn","copyBtn","clearBtn","footer"])
     $(id).textContent = s[id];
