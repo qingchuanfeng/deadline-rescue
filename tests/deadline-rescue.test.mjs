@@ -298,9 +298,10 @@ assert.equal(iso(parseDate("Wrap up by end of the week", new Date(2027, 0, 1))),
 // "next weekend" is the Saturday six days out.
 assert.equal(iso(parseDate("Essay due this weekend", new Date(2027, 0, 3))), "2027-1-3");
 assert.equal(iso(parseDate("Essay due next weekend", new Date(2027, 0, 3))), "2027-1-9");
-// A weekly-weekend rhythm is not a single date: flagged, not guessed.
-assert.equal(parseDate("每周末交周报", thu), null);
-assert.equal(parseDate("Journal every weekend", thu), null);
+// A weekly-weekend rhythm expands to the coming Saturdays (see the
+// short-rhythm tests below), it is no longer flagged as undated.
+assert.equal(iso(parseDate("每周末交周报", thu)), "2027-1-2");
+assert.equal(iso(parseDate("Journal every weekend", thu)), "2027-1-2");
 
 // Bare ordinal days, ordinal-of-named-month, and start-of-month.
 // thu = Thursday 2026-12-31. A bare "by the 15th" means the next
@@ -360,5 +361,29 @@ assert.equal(hm(parseDate("材料周五差5分五点交", thu)), "4:55");
 assert.equal(hm(parseDate("实验报告周五3点一刻交", thu)), "3:15");
 assert.equal(parseTime("周五带一点材料来"), null);
 assert.equal(parseTime("Essay due Friday half to three"), null);
+
+// Short rhythms: daily / every weekday / every weekend, both
+// languages. thu = Thursday 2026-12-31. Each expands to its next 4
+// occurrences with the clock time kept; an explicit date or named
+// weekday in the same line still wins and stays a single task.
+assert.deepEqual([...expandLineDates("Daily check-in at 9 am", thu)].map(iso),
+  ["2026-12-31", "2027-1-1", "2027-1-2", "2027-1-3"]);
+assert.equal(hm(expandLineDates("Daily check-in at 9 am", thu)[3]), "9:00");
+assert.deepEqual([...expandLineDates("每天晚上11点打卡", thu)].map(iso),
+  ["2026-12-31", "2027-1-1", "2027-1-2", "2027-1-3"]);
+assert.deepEqual([...expandLineDates("Submit the log every weekday", thu)].map(iso),
+  ["2026-12-31", "2027-1-1", "2027-1-4", "2027-1-5"]); // weekend skipped
+assert.deepEqual([...expandLineDates("每个工作日交日报", new Date(2027, 0, 2))].map(iso),
+  ["2027-1-4", "2027-1-5", "2027-1-6", "2027-1-7"]); // Saturday -> Monday start
+assert.deepEqual([...expandLineDates("Journal every weekend", thu)].map(iso),
+  ["2027-1-2", "2027-1-9", "2027-1-16", "2027-1-23"]);
+assert.deepEqual([...expandLineDates("每周末交周报", new Date(2027, 0, 3))].map(iso),
+  ["2027-1-3", "2027-1-9", "2027-1-16", "2027-1-23"]); // Sunday today, then Saturdays
+assert.deepEqual([...expandLineDates("Daily standup notes due Jan 12, 2027", thu)].map(iso),
+  ["2027-1-12"]);
+assert.deepEqual([...expandLineDates("Daily report due tomorrow", thu)].map(iso),
+  ["2027-1-1"]);
+assert.deepEqual([...expandLineDates("Daily report due Friday", thu)].map(iso),
+  ["2027-1-1"]);
 
 console.log("All Deadline Rescue tests passed.");
