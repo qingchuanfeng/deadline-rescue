@@ -41,10 +41,12 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
   `25:00` are ignored, not guessed). Dates are stored in local time,
   so a 23:59 deadline never
   shifts a day for UTC+8 users.
-- **Weekly rhythms** — weekly notices in either language (`lab report every Friday`) expand to
-  their next 4 occurrences (time kept), so recurring work shows up in the
-  daily plan for the coming month, not just this week. An explicit date
-  still wins over weekly expansion.
+- **Recurring rhythms** — recurring notices in either language expand to
+  their next 4 occurrences (time kept): daily check-ins, every-weekday
+  logs (weekends skipped), every-weekend journals, weekly tasks
+  (`lab report every Friday`), every-other-week and monthly rhythms.
+  An explicit date or named weekday in the same line still wins and
+  stays a single task.
 - **Nothing silently dropped** — pasted lines with no date the parser can
   read are flagged in an amber box naming each line, instead of vanishing;
   add a date and re-run, and the flag clears.

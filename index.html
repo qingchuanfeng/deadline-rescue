@@ -97,7 +97,7 @@
 <main>
   <section class="card">
     <h2 id="leftTitle">1 · Paste anything with dates</h2>
-    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
+    <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "daily check-in", "every weekday", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, daily, weekday, weekend, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
     <div class="row">
       <button class="primary" id="parseBtn">Rescue my deadlines</button>
@@ -168,7 +168,7 @@ const STRINGS = {
     langBtn: "Language: EN",
     sub: "Paste a whole syllabus, a pile of assignment notices, or a chat log with your teacher. Deadline Rescue finds every due date, sorts the panic, breaks each task into tonight-sized steps, and exports a calendar file. Nothing is uploaded — your courses stay on your device.",
     leftTitle: "1 · Paste anything with dates",
-    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
+    leftHint: 'Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "due tonight", "within 48 hours", "due this weekend", "daily check-in", "every weekday", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, daily, weekday, weekend, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.',
     inputLabel: "Syllabus text",
     parseBtn: "Rescue my deadlines",
     sampleBtn: "Load sample",
@@ -215,7 +215,7 @@ const STRINGS = {
     langBtn: "语言：中文",
     sub: "把整份课表、一堆作业通知、或和老师的聊天记录粘进来。Deadline Rescue 会找出每个截止日期、按紧急程度排序、把每项任务拆成今晚就能动手的步骤，并导出日历文件。所有内容都不上传，你的课程只留在你的设备上。",
     leftTitle: "1 · 粘贴任何带日期的内容",
-    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「15号前交」「下月初交」「大后天交」「今晚交」「24小时内交」「周末交」「三个工作日后交」「下午三点一刻交」。下午3点半、晚上11点59分、差一刻五点这类时刻会保留，每周、每两周和每月任务（如「每月15号」「每月第一个周一」）展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
+    leftHint: "英文通知和中文课程通知都能识别：「1月15日交实验报告」「2027年1月20日高等数学期末考试」「下周五测验」「每周五交周报」「两周后交」「1月底交报告」「下个月15号交」「15号前交」「下月初交」「大后天交」「今晚交」「24小时内交」「周末交」「每天打卡」「每个工作日交日报」「三个工作日后交」「下午三点一刻交」。下午3点半、晚上11点59分、差一刻五点这类时刻会保留，每天、每个工作日、每周末、每周、每两周和每月任务（如「每月15号」「每月第一个周一」）展开为接下来 4 次，读不出日期的行会在下方点名提示、不会悄悄丢掉。一行一项效果最好。",
     inputLabel: "课表文本",
     parseBtn: "拯救我的截止日期",
     sampleBtn: "加载示例",
@@ -359,6 +359,22 @@ function nextNthWeekday(spec, today){
     const d = nthWeekdayOfMonth(target.getFullYear(), target.getMonth(), spec.dow, spec.n);
     if(d && d >= startOfDay(today)) return d;
   }
+  return null;
+}
+
+// Short rhythms: "daily check-in", "every weekday", "every weekend",
+// 每天打卡, 每个工作日, 每周末. Checked in parseDateOnly only after
+// explicit dates and named weekdays, so "daily report due Friday"
+// keeps its Friday; expandLineDates expands these to 4 occurrences.
+function shortRhythmKind(line){
+  if(/\b(?:every|each)\s+weekend\b/i.test(line) || /每\s*个?\s*周末/.test(line))
+    return "weekend";
+  if(/\b(?:every|each)\s+(?:weekday|business\s+day|working\s+day)s?\b/i.test(line) ||
+     /\bon\s+weekdays\b/i.test(line) || /每\s*个?\s*工作日/.test(line))
+    return "weekday";
+  if(/\b(?:every|each)\s+day\b/i.test(line) || /\bdaily\b/i.test(line) ||
+     /每\s*[天日]/.test(line))
+    return "daily";
   return null;
 }
 
@@ -534,7 +550,6 @@ function parseDateOnly(line, today){
   // Sunday, so the deadline never slips past the weekend);
   // "next weekend" / 下周末 is the Saturday a week after that.
   // "End of week" means the coming Friday, today included.
-  if(/每\s*个?\s*周末|\bevery\s+weekend\b/i.test(line)) return null; // rhythm, not one date: flag it
   const satThisWeek = addDays(today, today.getDay() === 0 ? -1 : 6 - today.getDay());
   if(/\bnext\s+weekend\b/i.test(line) || /下个?周末/.test(line))
     return addDays(satThisWeek, 7);
@@ -576,6 +591,15 @@ function parseDateOnly(line, today){
       return addDays(today, comingOffset === 0 ? 7 : comingOffset);
     return addDays(today, comingOffset);
   }
+  // Short rhythms with no other date named: daily starts today,
+  // every-weekday starts today on a weekday or the coming Monday,
+  // every-weekend starts this Saturday (today when it is Sunday).
+  const shortRhythm = shortRhythmKind(line);
+  if(shortRhythm === "daily") return today;
+  if(shortRhythm === "weekday")
+    return addDays(today, today.getDay() === 6 ? 2 : today.getDay() === 0 ? 1 : 0);
+  if(shortRhythm === "weekend")
+    return today.getDay() === 0 ? today : addDays(today, 6 - today.getDay());
   // Hour-scale deadlines, the way group chats actually phrase them:
   // "within 48 hours", "in 3 hours", "24小时内交", "三小时后截止".
   // Anchored to start-of-day, so the result is never later than the
@@ -710,6 +734,45 @@ function expandLineDates(line, today){
         d.setHours(first.getHours(), first.getMinutes(), 0, 0);
         out.push(d);
       }
+    }
+    return out;
+  }
+  // Short rhythms expand to their next 4 occurrences: daily is four
+  // straight days, every-weekday skips Saturday/Sunday, every-weekend
+  // lands on Saturdays (a Sunday first occurrence stays today, then
+  // Saturdays follow). Only when the rhythm phrase is the date source:
+  // an explicit date, named weekday, or relative day in the same line
+  // ("daily report due tomorrow") keeps its single date.
+  const shortRhythm = shortRhythmKind(line);
+  if(shortRhythm){
+    const otherAnchor =
+      /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d/i.test(line) ||
+      /\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(line) ||
+      /\b20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}\b/.test(line) ||
+      /\b\d{1,2}[/-]\d{1,2}[/-](?:20\d{2}|\d{2})\b/.test(line) ||
+      /\d{1,2}\s*月\s*\d{1,2}\s*[日号]/.test(line) ||
+      /\b(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.test(line) ||
+      /\b(?:Sun|Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|sun|mon|tues?|wed|thurs?|fri|sat)\b\.?/.test(line) ||
+      /星期[日天一二三四五六]|礼拜[日天一二三四五六]|周[日天一二三四五六]/.test(line) ||
+      /\b(?:today|tomorrow|tonight|next|this)\b/i.test(line) ||
+      /今天|明天|后天|今晚|下周|本周|这周|下个?月|本月/.test(line) ||
+      /\bin\s+\d{1,3}\s+(?:days?|weeks?|months?|hours?)\b/i.test(line) ||
+      /\d{1,3}\s*(?:天后|个?\s*(?:周|星期|礼拜|月)\s*后)/.test(line);
+    if(otherAnchor) return [first];
+    if(shortRhythm === "daily") return [0,1,2,3].map(i => addDays(first, i));
+    if(shortRhythm === "weekday"){
+      const out = [];
+      for(let i = 0; out.length < 4; i++){
+        const d = addDays(first, i);
+        if(d.getDay() !== 0 && d.getDay() !== 6) out.push(d);
+      }
+      return out;
+    }
+    const out = [first];
+    let d = first;
+    while(out.length < 4){
+      d = addDays(d, d.getDay() === 0 ? 6 : 7);
+      out.push(d);
     }
     return out;
   }
