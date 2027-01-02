@@ -1,7 +1,7 @@
 # Deadline Rescue
 
 Never miss a deadline hiding in your syllabus. Paste a syllabus, assignment
-notices, or a teacher's chat log and get every due date found, sorted by
+notices, a teacher's chat log, or a screenshot of a notice and get every due date found, sorted by
 urgency, and spread into a daily plan that fits the hours you really have,
 with a calendar export. Everything runs locally in the browser; no account,
 no server, no uploads.
@@ -13,6 +13,14 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
 - **Bilingual interface** — the whole UI switches between pure English
   (default) and pure Chinese with one button; the choice persists across
   reloads, and the built-in sample swaps to the matching language.
+- **Screenshot OCR** — add, drag in, or paste a screenshot of a notice
+  and its text and dates are read on your device with Tesseract.js
+  (free, open source; the engine and English/Chinese language data
+  download once from a CDN on first use, then run locally). The image
+  is never uploaded. Recognized lines join the pasted text and go
+  through the same parser; undated lines are flagged like any other.
+  Clear, straight screenshots read best — always check a recognized
+  date against the original image.
 - **Bilingual date parsing** — hand-written rules for English and Chinese
   course notices alike: `Essay due Jan 12, 2027`, `2027-01-20 final exam`,
   `01/15/2027 lab report` (US numeric dates need an explicit year, so
@@ -58,11 +66,14 @@ Built for Cosmo Hacks 2026 (Tech for Student & Community Life), College/Universi
   exact moment; untimed ones get a 9 AM work block.
 - **Copyable plan** — copy the sorted list as plain text to share or paste
   into notes.
-- **Private by design** — tasks persist in `localStorage` only.
+- **Private by design** — tasks persist in `localStorage` only, and
+  screenshot images are recognized locally, never uploaded.
 
 ## Run it
 
-Open `index.html` in any modern browser. No build step, no dependencies.
+Open `index.html` in any modern browser. No build step. The only
+network use is the optional screenshot OCR engine, lazy-loaded from a
+CDN the first time you add an image; everything else works offline.
 
 Parser and allocator tests: `node tests/deadline-rescue.test.mjs`
 

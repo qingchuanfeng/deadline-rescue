@@ -30,9 +30,9 @@ const context = vm.createContext({
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 vm.runInContext(
-  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, fmt, isLegacySample, STRINGS, SAMPLES, getLang: () => lang, getTasks: () => tasks, getUndated: () => undatedLines };",
+  script + "\n;globalThis.__dr = { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, fmt, isLegacySample, cleanOcrText, mergeOcrText, STRINGS, SAMPLES, getLang: () => lang, getTasks: () => tasks, getUndated: () => undatedLines };",
   context);
-const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, fmt, isLegacySample, STRINGS, SAMPLES, getLang, getTasks, getUndated } = context.__dr;
+const { parseDate, parseTime, localISO, buildDailyPlan, estimateHours, adjustHours, expandLineDates, parse, fmt, isLegacySample, cleanOcrText, mergeOcrText, STRINGS, SAMPLES, getLang, getTasks, getUndated } = context.__dr;
 
 const iso = d => d && `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const thu = new Date(2026, 11, 31); // Thursday 2026-12-31
@@ -407,5 +407,43 @@ assert.equal(iso(parseDate("计划下个月中交", thu)), "2027-1-15");
 assert.equal(parseDate("论文13月上旬交", thu), null);
 // Explicit dates still win over a third mentioned in passing.
 assert.equal(iso(parseDate("Essay due Jan 12, not mid-January", thu)), "2027-1-12");
+
+// Screenshot OCR helpers: raw recognition is tidied into notice lines
+// (full-width punctuation, spaces between Chinese characters, blank
+// lines) without rewriting dates, then merged without duplicating
+// lines or wiping text the user typed. The built-in sample is the
+// only content an OCR result replaces.
+assert.equal(cleanOcrText("Essay due Jan 12， 2027\n\n  物理 实验 报告 1月15日 截止 \n"),
+  "Essay due Jan 12, 2027\n物理实验报告1月15日截止");
+assert.equal(cleanOcrText("物理 实验 报告 1 月 15 日 晚上 11 点 59 分 截止\n阅读 测验 下 周 五"),
+  "物理实验报告1月15日晚上11点59分截止\n阅读测验下周五",
+  "spaces OCR inserts around Chinese characters are removed");
+assert.equal(cleanOcrText(""), "");
+assert.equal(cleanOcrText(null), "");
+assert.equal(mergeOcrText("", "Quiz next Friday"), "Quiz next Friday");
+assert.equal(mergeOcrText(SAMPLES.en, "Quiz next Friday"), "Quiz next Friday",
+  "sample is replaced by the screenshot text");
+assert.equal(mergeOcrText("My own note due Jan 20, 2027", "Quiz next Friday"),
+  "My own note due Jan 20, 2027\nQuiz next Friday", "user text is kept");
+assert.equal(mergeOcrText("Quiz next Friday", "Quiz next Friday\nLab due Jan 15, 2027"),
+  "Quiz next Friday\nLab due Jan 15, 2027", "duplicate OCR lines are not added twice");
+assert.equal(mergeOcrText("keep me", "   \n  "), "keep me", "empty OCR changes nothing");
+// OCR text feeds the same parser: a recognized Chinese notice line
+// becomes a dated task, an undated recognized line is flagged.
+document.getElementById("input").value =
+  mergeOcrText("", cleanOcrText("物理实验报告 2027年1月15日晚上11点59分截止\n记得带课本"));
+parse();
+assert.equal(getTasks().length, 1);
+assert.equal(getTasks()[0].date, "2027-01-15T23:59");
+assert.deepEqual([...getUndated()], ["记得带课本"]);
+// Wiring is present and the engine is lazy: no eager OCR script tag,
+// upload + drop + paste entry points, bilingual status strings.
+assert.ok(html.includes('accept="image/*"'), "image file picker present");
+assert.ok(html.includes('addEventListener?.("drop"'), "drag and drop wired");
+assert.ok(html.includes('addEventListener?.("paste"'), "paste screenshot wired");
+assert.ok(!/<script[^>]+tesseract/i.test(html), "OCR engine is not loaded eagerly");
+assert.ok(html.includes("tesseract.js@5"), "pinned free OCR engine CDN");
+assert.ok(STRINGS.en.ocrFailed.includes("not uploaded"));
+assert.ok(/[\u4e00-\u9fff]/.test(STRINGS.zh.ocrFailed), "Chinese OCR strings present");
 
 console.log("All Deadline Rescue tests passed.");

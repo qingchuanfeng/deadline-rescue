@@ -101,6 +101,14 @@
   .day:first-of-type{border-top:none}
   .day .when{flex:0 0 96px;font-weight:600;font-family:var(--mono)}
   .day .what{color:var(--muted)}.day .what b{color:var(--text);font-weight:600}
+  .dropzone{margin-top:16px;border:1.5px dashed var(--line);border-radius:16px;
+    padding:20px 16px;text-align:center;background:var(--bg);
+    transition:opacity .3s var(--ease),transform .3s var(--ease)}
+  .dropzone.drag{border-color:var(--tint);transform:scale(1.01)}
+  .dropzone p{margin:0 0 12px;color:var(--muted);font-size:14px;line-height:20px}
+  .ocr-status{margin:12px 0 0;font-size:14px;line-height:20px;color:var(--muted);
+    min-height:20px;text-wrap:pretty}
+  .ocr-status.err{color:var(--red)} .ocr-status.ok{color:var(--green)}
   footer{max-width:1100px;margin:0 auto;padding:0 24px 48px;color:var(--muted);
     font-size:14px;line-height:20px;text-align:center}
 </style>
@@ -127,6 +135,12 @@
     <h2 id="leftTitle">1 · Paste anything with dates</h2>
     <p class="hint" id="leftHint">Works with English notices and Chinese course notices alike: "Essay due Jan 12", "2027-01-20 final exam", "01/15/2027 lab report", "next Friday quiz", "HW due Fri", "in 2 weeks", "by end of January", "next month on the 15th", "by the 15th", "start of next month", "mid-January", "due tonight", "within 48 hours", "due this weekend", "daily check-in", "every weekday", "in 3 business days", "half past three in the afternoon". Times like 23:59, 11:59 PM and quarter to five are kept, daily, weekday, weekend, weekly, every-other-week and monthly tasks (like "on the 1st of every month" or "first Monday of every month") expand to their next 4 occurrences, and lines with no date we can read are flagged below instead of silently dropped. One task per line works best.</p>
     <textarea id="input" aria-label="Syllabus text"></textarea>
+    <div class="dropzone" id="dropzone">
+      <p id="ocrHint">Or drop a screenshot of a notice here — the text and dates are read on your device, the image is never uploaded.</p>
+      <button class="ghost" id="imageBtn" type="button">Add a screenshot</button>
+      <input id="imageInput" type="file" accept="image/*" multiple hidden>
+      <p class="ocr-status" id="ocrStatus" aria-live="polite"></p>
+    </div>
     <div class="row">
       <button class="primary" id="parseBtn">Rescue my deadlines</button>
       <button class="ghost" id="sampleBtn">Load sample</button>
@@ -155,7 +169,7 @@
   </section>
 </main>
 <footer id="footer">Deadline Rescue parses dates locally with hand-written rules for English and Chinese course
-notices — no account, no server, no tracking. Always double-check a date against your teacher's
+notices and screenshots — no account, no server, no tracking, and images are read on your device, never uploaded. Always double-check a date against your teacher's
 original notice before you rely on it.</footer>
 <script>
 "use strict";
@@ -208,6 +222,15 @@ const STRINGS = {
     inputLabel: "Syllabus text",
     parseBtn: "Rescue my deadlines",
     sampleBtn: "Load sample",
+    ocrHint: "Or drop a screenshot of a notice here, or paste one anywhere on this page — the text and dates are read on your device, the image is never uploaded. The free OCR engine downloads once on first use.",
+    imageBtn: "Add a screenshot",
+    ocrLoading: "Loading the OCR engine (first use only)…",
+    ocrReading: (name, pct) => `Reading ${name} on your device… ${pct}%`,
+    ocrDone: n => `✓ Read ${n} line${n > 1 ? "s" : ""} from the image and added ${n > 1 ? "them" : "it"} above. Check the dates against the original screenshot.`,
+    ocrNoText: "No readable text was found in that image. Try a sharper, straighter screenshot, or paste the text instead.",
+    ocrNotImage: "That file is not an image. Add a screenshot (PNG or JPG) instead.",
+    ocrFailed: "Image reading failed — the OCR engine could not load or run. Check your connection and try again, or paste the text instead. Your image was not uploaded.",
+    ocrBusy: "Already reading an image — wait for it to finish.", 
     hoursLabel: "Hours I can study per day",
     rightTitle: "2 · Your sorted plan",
     rightHint: "Most urgent first. Check a task off when it is done, nudge its hour estimate with −0.5h / +0.5h if our guess is off, and export the rest to your calendar.",
@@ -263,6 +286,15 @@ const STRINGS = {
     inputLabel: "课表文本",
     parseBtn: "拯救我的截止日期",
     sampleBtn: "加载示例",
+    ocrHint: "也可以把通知截图拖到这里，或在页面任意处粘贴截图——文字和日期都在你的设备上识别，图片绝不上传。免费识别引擎首次使用时下载一次。",
+    imageBtn: "添加截图",
+    ocrLoading: "正在加载识别引擎（仅首次需要）……",
+    ocrReading: (name, pct) => `正在你的设备上识别 ${name}…… ${pct}%`,
+    ocrDone: n => `✓ 已从图片读出 ${n} 行并加到上方。请和原截图核对一遍日期。`,
+    ocrNoText: "这张图片里没读到可识别的文字。换一张更清晰、摆正的截图，或直接粘贴文字。",
+    ocrNotImage: "这个文件不是图片。请添加截图（PNG 或 JPG）。",
+    ocrFailed: "图片识别失败——识别引擎没能加载或运行。检查网络后重试，或直接粘贴文字。你的图片没有被上传。",
+    ocrBusy: "正在识别一张图片，等它完成再添加。", 
     hoursLabel: "我每天能学习几小时",
     rightTitle: "2 · 你的排序计划",
     rightHint: "最紧急的排在最前。做完就勾掉，预估时长不准就用 −0.5 小时 / +0.5 小时微调，剩下的导出到你的日历。",
@@ -272,7 +304,7 @@ const STRINGS = {
     icsBtn: "导出日历（.ics）",
     copyBtn: "复制计划文本",
     clearBtn: "清除已完成",
-    footer: "Deadline Rescue 用手写规则在本地解析中英文课程通知的日期——无账号、无服务器、无追踪。正式依赖某个日期前，请再和老师的原始通知核对一遍。",
+    footer: "Deadline Rescue 用手写规则在本地解析中英文课程通知与截图的日期——无账号、无服务器、无追踪，图片只在你的设备上识别、绝不上传。正式依赖某个日期前，请再和老师的原始通知核对一遍。",
     planTitle: c => `按每天 ${c} 小时，你接下来几天的安排`,
     planWarn: (c, s) => `⚠ 按每天 ${c} 小时，有 ${s} 小时的工作赶不上截止日期。增加上面的每日学习时长，或者今天就开始做被标记的任务。`,
     planOk: c => `✓ 按每天 ${c} 小时、照下面的节奏走，全部赶得上。`,
@@ -319,7 +351,7 @@ function applyLanguage(){
   if(document.documentElement) document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
   document.title = s.title;
   for(const id of ["badge","langBtn","heroTitle","heroCta","ben1Title","ben1Body","ben2Title","ben2Body","ben3Title","ben3Body","sub","leftTitle","leftHint","parseBtn","sampleBtn",
-      "hoursLabel","rightTitle","rightHint","statTotalLabel","statWeekLabel",
+      "ocrHint","imageBtn","hoursLabel","rightTitle","rightHint","statTotalLabel","statWeekLabel",
       "statLoadLabel","icsBtn","copyBtn","clearBtn","footer"])
     $(id).textContent = s[id];
   $("input").setAttribute?.("aria-label", s.inputLabel);
@@ -1105,6 +1137,116 @@ function render(){
   });
 }
 function icsDate(d){ return d.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z"; }
+// Screenshot OCR: a teacher's notice often arrives as an image, not
+// text. Tesseract.js (free, open source) is lazy-loaded from a CDN on
+// first use only, then runs entirely on the device — the image itself
+// is never uploaded anywhere. Recognized lines join the pasted text
+// and go through the same date parser; lines it cannot date are
+// flagged by the usual undated box, never silently dropped.
+const OCR_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+let ocrEnginePromise = null;
+let ocrBusy = false;
+function loadOcrEngine(){
+  if(globalThis.Tesseract) return Promise.resolve(globalThis.Tesseract);
+  if(!ocrEnginePromise){
+    ocrEnginePromise = new Promise((resolve, reject)=>{
+      const script = document.createElement("script");
+      script.src = OCR_CDN;
+      script.onload = ()=> globalThis.Tesseract
+        ? resolve(globalThis.Tesseract)
+        : reject(new Error("OCR engine unavailable"));
+      script.onerror = ()=>{ ocrEnginePromise = null; reject(new Error("OCR engine failed to load")); };
+      (document.head || document.body).appendChild(script);
+    });
+  }
+  return ocrEnginePromise;
+}
+// Tidy raw OCR output into notice lines: full-width punctuation to
+// half-width, spaces between Chinese characters removed (a common OCR
+// artifact), runs of blanks collapsed, empty lines dropped. Dates and
+// wording are otherwise left exactly as read — never "corrected".
+function cleanOcrText(text){
+  return String(text ?? "")
+    .replace(/[\uFF01-\uFF5E]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/\u3000/g, " ")
+    .split(/\r?\n/)
+    .map(line => line
+      .replace(/\s+(?=[\u4e00-\u9fff])/g, "")
+      .replace(/([\u4e00-\u9fff])\s+/g, "$1")
+      .replace(/\s+/g, " ")
+      .trim())
+    .filter(line => line.length >= 2)
+    .join("\n");
+}
+// Merge recognized lines into the input box: the built-in sample is
+// replaced (it is not the user's text), anything the user typed is
+// kept, and exact duplicate lines are not added twice.
+function mergeOcrText(existing, ocrText){
+  const cleaned = cleanOcrText(ocrText);
+  if(!cleaned) return existing;
+  const base = (!existing.trim() || existing.trim() === SAMPLES.en ||
+    existing.trim() === SAMPLES.zh || isLegacySample(existing)) ? "" : existing.trim();
+  const seen = new Set(base.split(/\r?\n/).map(l => l.trim().toLowerCase()));
+  const fresh = cleaned.split("\n").filter(l => !seen.has(l.trim().toLowerCase()));
+  return [base, ...fresh].filter(Boolean).join("\n");
+}
+function setOcrStatus(text, kind){
+  const el = $("ocrStatus");
+  el.textContent = text;
+  el.className = "ocr-status" + (kind ? " " + kind : "");
+}
+async function readImages(files){
+  const images = [...files].filter(f => f && (!f.type || f.type.startsWith("image/")));
+  if(!images.length){ setOcrStatus(S().ocrNotImage, "err"); return; }
+  if(ocrBusy){ setOcrStatus(S().ocrBusy, "err"); return; }
+  ocrBusy = true;
+  $("imageBtn").disabled = true;
+  try{
+    setOcrStatus(S().ocrLoading);
+    const Tesseract = await loadOcrEngine();
+    let added = 0;
+    for(const file of images){
+      const name = file.name || "screenshot";
+      setOcrStatus(S().ocrReading(name, 0));
+      const worker = await Tesseract.createWorker(["eng", "chi_sim"], 1, {
+        logger: m => {
+          if(m && m.status === "recognizing text")
+            setOcrStatus(S().ocrReading(name, Math.round((m.progress || 0) * 100)));
+        }
+      });
+      try{
+        const { data } = await worker.recognize(file);
+        const before = $("input").value;
+        $("input").value = mergeOcrText(before, data && data.text);
+        added += cleanOcrText(data && data.text).split("\n").filter(Boolean).length;
+      } finally { await worker.terminate(); }
+    }
+    if(!added){ setOcrStatus(S().ocrNoText, "err"); return; }
+    parse();
+    setOcrStatus(S().ocrDone(added), "ok");
+  }catch{
+    setOcrStatus(S().ocrFailed, "err");
+  }finally{
+    ocrBusy = false;
+    $("imageBtn").disabled = false;
+  }
+}
+$("imageBtn").onclick = ()=> $("imageInput").click?.();
+$("imageInput").onchange = e => { readImages(e.target.files || []); e.target.value = ""; };
+const dropzone = $("dropzone");
+dropzone.addEventListener?.("dragover", e => { e.preventDefault(); dropzone.className = "dropzone drag"; });
+dropzone.addEventListener?.("dragleave", ()=> { dropzone.className = "dropzone"; });
+dropzone.addEventListener?.("drop", e => {
+  e.preventDefault(); dropzone.className = "dropzone";
+  readImages(e.dataTransfer?.files || []);
+});
+// Paste a screenshot anywhere on the page (chat apps make this the
+// natural gesture); plain-text pastes keep their normal behavior.
+document.addEventListener?.("paste", e => {
+  const files = [...(e.clipboardData?.files || [])]
+    .filter(f => f.type && f.type.startsWith("image/"));
+  if(files.length){ e.preventDefault(); readImages(files); }
+});
 $("parseBtn").onclick = parse;
 $("sampleBtn").onclick = ()=>{ $("input").value = SAMPLES[lang]; parse(); };
 $("langBtn").onclick = ()=>{
